@@ -7,9 +7,11 @@ import {
   type LinkResult,
   linkFailureStatus,
 } from "@/features/auth/link-flow";
+import { getPendingInvite } from "@/features/teams/invite-flow";
 import { PageShell } from "@/shared/ui/page-shell";
 
-// 로그인 후 "/"로 보내면 이메일이 없는 사용자는 접근 제어가 온보딩으로 보낸다.
+// 초대 링크로 들어왔다면 로그인 후 초대 화면으로 돌아간다.
+// 이메일이 없는 사용자는 접근 제어가 온보딩으로 보낸다.
 export function AuthCallbackPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -27,7 +29,7 @@ export function AuthCallbackPage() {
         const linkResult: LinkResult = { provider: linking, status };
         navigate("/settings/accounts", { replace: true, state: { linkResult } });
       } else if (succeeded) {
-        navigate("/", { replace: true });
+        navigate(getPendingInvite() ? "/invite" : "/", { replace: true });
       } else {
         setFailed(true);
       }

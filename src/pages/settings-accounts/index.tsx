@@ -1,4 +1,4 @@
-import { isAuthError, type UserIdentity } from "@supabase/supabase-js";
+import type { UserIdentity } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import type { LoginProvider } from "@/features/auth/api";
@@ -11,6 +11,7 @@ import {
 } from "@/features/auth/identities";
 import { endLinkFlow, type LinkResult, startLinkFlow } from "@/features/auth/link-flow";
 import { useSession } from "@/features/auth/use-session";
+import { errorCode } from "@/shared/lib/error-code";
 import { PageShell } from "@/shared/ui/page-shell";
 
 const PROVIDERS: LoginProvider[] = ["google", "kakao"];
@@ -27,11 +28,6 @@ function linkMessage({ provider, status }: LinkResult): string {
     case "failed":
       return `${label} 계정을 연결하지 못했어요. 다시 시도해 주세요.`;
   }
-}
-
-/** 원인을 찾을 수 있도록 메시지 대신 오류 코드만 보여준다. */
-function errorCode(error: Error): string {
-  return (isAuthError(error) && error.code) || error.name;
 }
 
 export function AccountsSettingsPage() {
