@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { StartLink } from "@/features/auth/start-link";
 import { ButtonLink } from "@/shared/ui/button";
 import { Mark } from "@/shared/ui/mark";
+import { Flow } from "./flow";
 import styles from "./landing.module.scss";
 
 /** 설명은 사용 방법 화면(/guide)에 두고, 여기에는 문구만 보여준다. */
@@ -18,6 +19,7 @@ export function LandingPage() {
 
   return (
     <main className={styles.main}>
+      <Flow />
       <div className={styles.hero}>
         <h1 tabIndex={-1}>
           같이 공부해도 <br />

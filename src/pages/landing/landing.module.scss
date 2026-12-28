@@ -6,9 +6,33 @@
   padding: 0 1.25rem env(safe-area-inset-bottom);
   font-weight: 800;
   letter-spacing: -0.03em;
+  // 뒤로 지나가는 선이 글자를 가로지르지 않도록 글자 둘레를 배경색으로 비운다.
+  text-shadow:
+    0 0 4px var(--bg),
+    0 0 4px var(--bg),
+    0 0 6px var(--bg),
+    0 0 6px var(--bg),
+    0 0 8px var(--bg),
+    0 0 8px var(--bg);
 
   @include wide {
     padding-inline: 1.5rem;
+  }
+}
+
+.flow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  // 모바일에서 주소창이 접혀도 그림이 다시 늘어나지 않게 한다.
+  height: 100lvh;
+  pointer-events: none;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 }
 
@@ -75,6 +99,7 @@
   flex-wrap: wrap;
   gap: 0.625rem;
   letter-spacing: normal;
+  text-shadow: none;
 }
 
 @keyframes appear {
