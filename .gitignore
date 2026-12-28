@@ -32,3 +32,9 @@ supabase/.branches
 *.njsproj
 *.sln
 *.sw?
+
+# Nitro / Workflow
+.output
+.nitro
+.workflow-data
+/.swc

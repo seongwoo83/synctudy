@@ -206,7 +206,7 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
         <div>
           {/* maxLength는 붙여넣은 글을 말없이 자르므로 쓰지 않고 글자 수로 알려준다. */}
           <Text slot="description" className={styles.hint}>
-            <span>제출하면 팀원 모두가 볼 수 있어요.</span>
+            <span>제출하면 팀원 모두가 볼 수 있고, 비교 리포트를 만들 때 AI로 처리돼요.</span>
             <span className={isOver ? `${styles.count} ${styles.over}` : styles.count}>
               {length.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}자
             </span>

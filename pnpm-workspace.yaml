@@ -1,0 +1,5 @@
+# 미리 빌드된 실행 파일이 함께 설치되므로 설치 스크립트를 실행하지 않는다.
+allowBuilds:
+  "@swc/core": false
+  cbor-extract: false
+  esbuild: false

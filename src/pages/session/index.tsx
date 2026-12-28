@@ -4,6 +4,7 @@ import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { Heading } from "react-aria-components/Heading";
 import { useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { ReportSection } from "@/features/reports/report-section";
 import { type Submission, sessionQuery, submissionsQuery } from "@/features/sessions/api";
 import { MySubmission } from "@/features/sessions/my-submission";
 import { bodyLength } from "@/features/sessions/submission-body";
@@ -129,6 +130,13 @@ export function SessionPage() {
   return (
     <Page title={session.data.title} back={back} meta={<p>{formatDay(session.data.held_on)}</p>}>
       <SubmissionStatus members={members.data} authorIds={authorIds} myId={myId} />
+
+      <ReportSection
+        teamId={teamId}
+        sessionId={sessionId}
+        isOwner={membersById.get(myId)?.role === "owner"}
+        submissions={submissions.data}
+      />
 
       <MySubmission
         key={sessionId}

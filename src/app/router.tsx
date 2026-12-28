@@ -1,5 +1,6 @@
 import { createBrowserRouter, type LoaderFunctionArgs } from "react-router";
 import { guestLoader, memberLoader, onboardingLoader } from "@/features/auth/guards";
+import { latestRunQuery, reportQuery } from "@/features/reports/api";
 import {
   sessionQuery,
   sessionsQuery,
@@ -44,6 +45,8 @@ const sessionLoader = memberPage(({ teamId = "", sessionId = "" }) => {
   void queryClient.prefetchQuery(membersQuery(teamId));
   void queryClient.prefetchQuery(sessionQuery(teamId, sessionId));
   void queryClient.prefetchQuery(submissionsQuery(teamId, sessionId));
+  void queryClient.prefetchQuery(latestRunQuery(teamId, sessionId));
+  void queryClient.prefetchQuery(reportQuery(teamId, sessionId));
 });
 
 export const router = createBrowserRouter([
@@ -56,6 +59,11 @@ export const router = createBrowserRouter([
       { path: "/", loader: homeLoader, Component: HomePage },
       { path: "/teams/:teamId", loader: teamLoader, lazy: pages.team },
       { path: "/teams/:teamId/sessions/:sessionId", loader: sessionLoader, lazy: pages.session },
+      {
+        path: "/teams/:teamId/sessions/:sessionId/report",
+        loader: sessionLoader,
+        lazy: pages.report,
+      },
       { path: "/settings/accounts", loader: memberLoader, lazy: pages.settings },
       { path: "/invite", loader: inviteLoader, lazy: pages.invite },
       { path: "/onboarding", loader: onboardingLoader, lazy: pages.onboarding },
