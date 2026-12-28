@@ -18,12 +18,6 @@ export function hasVerifiedEmail(user: Pick<User, "email" | "email_confirmed_at"
   return Boolean(user.email && user.email_confirmed_at);
 }
 
-/** 누구나. 로그인 상태는 버튼을 고르는 데만 쓰므로 확인하지 못해도 화면을 보여준다. */
-export async function publicLoader() {
-  await getCurrentUser().catch(() => null);
-  return null;
-}
-
 /** 로그인하고 인증된 이메일이 있는 사용자만 */
 export async function memberLoader() {
   const user = await getCurrentUser();

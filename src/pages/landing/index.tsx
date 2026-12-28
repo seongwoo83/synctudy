@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { hasVerifiedEmail } from "@/features/auth/guards";
 import { useSession } from "@/features/auth/use-session";
 import { uniqueConcepts } from "@/features/reports/report";
 import {
@@ -50,24 +51,32 @@ const FACTS = [
   {
     question: "내 정리는 누가 볼 수 있나요?",
     answer:
-      "같은 팀원만 볼 수 있어요. 리포트를 만들 때는 정리 내용이 AI(Anthropic Claude)로 전달돼요. 작성자 이름은 보내지 않지만, 정리 안에 직접 쓴 이름은 그대로 전달돼요.",
+      "같은 팀원만 볼 수 있고, 나중에 들어온 팀원도 볼 수 있어요. 리포트를 만들 때는 정리 내용이 AI(Anthropic Claude)로 전달돼요. 작성자 이름은 보내지 않지만, 정리 안에 직접 쓴 이름은 그대로 전달돼요.",
+  },
+  {
+    question: "정리를 지우거나 팀을 나가면요?",
+    answer:
+      "정리를 지워도 이미 만든 리포트의 인용은 남아요. 팀을 나가면 내가 쓴 정리는 팀에 남고, 나는 더 이상 볼 수 없어요. 남기고 싶지 않은 정리는 나가기 전에 지워 주세요.",
   },
   {
     question: "제한이 있나요?",
     answer:
-      "정리는 회차마다 한 사람이 하나씩, 20,000자까지 쓸 수 있어요. 리포트는 팀마다 하루에 5번까지 만들 수 있어요.",
+      "정리는 회차마다 한 사람이 하나씩, 20,000자까지 쓸 수 있어요. 리포트는 팀마다 하루에 5번까지 만들 수 있는데, 서비스 전체 한도도 있어 더 일찍 마감될 수 있어요.",
   },
 ];
 
 function StartLink() {
   const session = useSession();
-  return session ? (
-    <ButtonLink to="/teams" variant="primary">
-      내 팀으로 가기
-    </ButtonLink>
-  ) : (
-    <ButtonLink to="/login" variant="primary">
-      시작하기
+  // 로그인 상태를 확인하는 동안 눌러도 /login이 알맞은 화면으로 보낸다.
+  let [to, label] = ["/login", "시작하기"];
+  if (session) {
+    [to, label] = hasVerifiedEmail(session.user)
+      ? ["/teams", "내 팀으로 가기"]
+      : ["/onboarding", "이메일 확인하고 시작하기"];
+  }
+  return (
+    <ButtonLink to={to} variant="primary">
+      {label}
     </ButtonLink>
   );
 }
@@ -87,6 +96,7 @@ function Feature({ title, body, children }: FeatureProps) {
 }
 
 export function LandingPage() {
+  const howTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = "Synctudy · 스터디 정리 비교";
   }, []);
@@ -106,7 +116,13 @@ export function LandingPage() {
         </p>
         <div className={styles.actions}>
           <StartLink />
-          <ButtonLink to="#how">사용 방법 보기</ButtonLink>
+          <ButtonLink
+            to="#how"
+            // 화면은 라우터가 옮긴다. 키보드와 스크린리더도 그 자리에서 이어가게 한다.
+            onClick={() => howTitle.current?.focus({ preventScroll: true })}
+          >
+            사용 방법 보기
+          </ButtonLink>
         </div>
       </div>
 
@@ -132,7 +148,9 @@ export function LandingPage() {
 
       <section id="how" className={styles.section}>
         <div className={styles.head}>
-          <h2>사용 방법</h2>
+          <h2 ref={howTitle} tabIndex={-1}>
+            사용 방법
+          </h2>
           <p>운영자 한 명이 준비하면, 팀원은 정리만 붙여넣으면 돼요.</p>
         </div>
         <ol className={styles.steps}>

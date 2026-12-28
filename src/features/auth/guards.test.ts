@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { guestLoader, memberLoader, onboardingLoader, publicLoader } from "./guards";
+import { guestLoader, memberLoader, onboardingLoader } from "./guards";
 
 const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/shared/api/supabase", () => ({ getAuth: () => ({ getSession }) }));
@@ -40,6 +40,5 @@ describe("접근 제어", () => {
   it("세션 확인에 실패하면 로그아웃으로 취급하지 않고 오류를 던진다", async () => {
     getSession.mockResolvedValue({ data: { session: null }, error: new Error("network") });
     await expect(memberLoader()).rejects.toThrow("network");
-    await expect(publicLoader()).resolves.toBeNull();
   });
 });
