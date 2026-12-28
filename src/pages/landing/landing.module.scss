@@ -1,0 +1,131 @@
+@use "../../shared/styles/mixins" as *;
+
+.main {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 0 1.25rem env(safe-area-inset-bottom);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  // 뒤로 지나가는 선이 글자를 가로지르지 않도록 글자 둘레를 배경색으로 비운다.
+  text-shadow:
+    0 0 4px var(--bg),
+    0 0 4px var(--bg),
+    0 0 6px var(--bg),
+    0 0 6px var(--bg),
+    0 0 8px var(--bg),
+    0 0 8px var(--bg);
+
+  @include wide {
+    padding-inline: 1.5rem;
+  }
+}
+
+.flow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  // 모바일에서 주소창이 접혀도 그림이 다시 늘어나지 않게 한다.
+  height: 100lvh;
+  pointer-events: none;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3rem;
+  min-height: calc(100svh - 8rem);
+
+  h1 {
+    font-size: clamp(2rem, 9.5vw, 5rem);
+    font-weight: inherit;
+    line-height: 1.25;
+  }
+}
+
+.mark {
+  width: 7rem;
+  height: auto;
+
+  @include wide {
+    width: 11rem;
+  }
+}
+
+.line,
+.closing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 70svh;
+}
+
+.line {
+  display: block;
+  align-content: center;
+  font-size: clamp(1.625rem, 7.5vw, 3.5rem);
+  line-height: 1.4;
+
+  // 화면에 들어오면서 또렷해진다. 지원하지 않는 브라우저에서는 처음부터 보인다.
+  @include motion {
+    @supports (animation-timeline: view()) {
+      animation: appear linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+
+.closing {
+  // 좁은 화면에서는 배경의 선이 모이는 점이 문구와 버튼 사이, 화면 한가운데에 온다. (flow.tsx의 focusOf)
+  display: grid;
+  grid-template: 1fr 1fr / 1fr;
+  gap: 9rem;
+  min-height: 100lvh;
+
+  > :first-child {
+    align-self: end;
+  }
+
+  > :last-child {
+    align-self: start;
+  }
+
+  @include wide {
+    display: flex;
+    gap: 2rem;
+    min-height: 80svh;
+
+    > :first-child,
+    > :last-child {
+      align-self: auto;
+    }
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 8vw, 4rem);
+    font-weight: inherit;
+    line-height: 1.3;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0.1;
+  }
+}

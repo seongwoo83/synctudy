@@ -3,7 +3,7 @@ import { lazy, Suspense, useState, useTransition } from "react";
 import { Link } from "react-router";
 import { sessionsQuery, submittersQuery } from "@/features/sessions/api";
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
-import { Button } from "@/shared/ui/button";
+import { Button, ButtonLink } from "@/shared/ui/button";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { ForwardIcon } from "@/shared/ui/icons";
 import list from "@/shared/ui/list.module.scss";
@@ -45,9 +45,14 @@ export function HomePage() {
         </ErrorNotice>
       )}
       {teams.data?.length === 0 && (
-        <p className={list.empty}>
-          아직 참여한 팀이 없어요. 팀을 만들거나, 팀원에게 받은 초대 링크를 열어 주세요.
-        </p>
+        <>
+          <p className={list.empty}>
+            아직 참여한 팀이 없어요. 팀을 만들거나, 팀원에게 받은 초대 링크를 열어 주세요.
+          </p>
+          <div>
+            <ButtonLink to="/guide">사용 방법 보기</ButtonLink>
+          </div>
+        </>
       )}
       {teams.data && teams.data.length > 0 && (
         <ul className={list.list}>

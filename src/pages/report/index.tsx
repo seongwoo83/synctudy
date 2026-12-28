@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { type Report, uniqueConcepts } from "@/features/reports/report";
 import {
-  type Concept,
-  coverageOf,
-  plainQuote,
-  type Report,
-  uniqueConcepts,
-} from "@/features/reports/report";
+  ConceptCard,
+  CoverageTable,
+  DifferenceCard,
+  type NameOf,
+  QuestionList,
+} from "@/features/reports/report-parts";
 import { ReportNotice } from "@/features/reports/report-section";
 import { hasChanged, useReport } from "@/features/reports/use-report";
 import { sessionQuery, submissionsQuery } from "@/features/sessions/api";
@@ -15,88 +16,9 @@ import { membersQuery } from "@/features/teams/api";
 import { formatTime } from "@/shared/lib/date";
 import { Button } from "@/shared/ui/button";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
-import { CheckIcon } from "@/shared/ui/icons";
 import list from "@/shared/ui/list.module.scss";
 import { Page, Section } from "@/shared/ui/page";
 import styles from "./report.module.scss";
-
-type NameOf = (author: string) => string;
-
-const RELATIONS = {
-  conflict: "서로 맞지 않아요",
-  complementary: "서로 다른 면을 말해요",
-  unclear: "확인이 필요해요",
-};
-
-function Quote({ name, quote }: { name: string; quote: string }) {
-  return (
-    <figure className={styles.quote}>
-      <figcaption>{name}</figcaption>
-      <blockquote>{plainQuote(quote)}</blockquote>
-    </figure>
-  );
-}
-
-function CoverageTable({ report, nameOf }: { report: Report; nameOf: NameOf }) {
-  return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: 키보드로도 표를 옆으로 스크롤할 수 있어야 한다.
-    <section className={styles.scroll} aria-label="개념별로 누가 다뤘는지" tabIndex={0}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">개념</th>
-            {report.authors.map((author) => (
-              <th key={author} scope="col">
-                {nameOf(author)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {report.concepts.map((concept) => (
-            <tr key={concept.name}>
-              <th scope="row">{concept.name}</th>
-              {report.authors.map((author) => (
-                <td key={author}>
-                  <CoverageCell concept={concept} author={author} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function CoverageCell({ concept, author }: { concept: Concept; author: string }) {
-  switch (coverageOf(concept, author)) {
-    case "covered":
-      return (
-        <span className={styles.covered}>
-          <CheckIcon />
-          다룸
-        </span>
-      );
-    case "unsure":
-      return "모르겠다고 씀";
-    case "missing":
-      return "언급 없음";
-  }
-}
-
-function ConceptCard({ concept, nameOf }: { concept: Concept; nameOf: NameOf }) {
-  return (
-    <article className={styles.card}>
-      <h3>{concept.name}</h3>
-      <div className={styles.quotes}>
-        {concept.mentions.map(({ author, quote }) => (
-          <Quote key={`${author}:${quote}`} name={nameOf(author)} quote={quote} />
-        ))}
-      </div>
-    </article>
-  );
-}
 
 function ReportBody({ report, nameOf }: { report: Report; nameOf: NameOf }) {
   const unique = uniqueConcepts(report);
@@ -108,26 +30,12 @@ function ReportBody({ report, nameOf }: { report: Report; nameOf: NameOf }) {
           <p className={list.empty}>서로 다르게 설명한 내용을 찾지 못했어요.</p>
         )}
         <div className={styles.cards}>
-          {report.differences.map(({ concept, relation, a, b, note }) => (
-            <article key={`${concept}:${a.quote}:${b.quote}`} className={styles.card}>
-              <div className={styles.cardHead}>
-                <h3>{concept}</h3>
-                <span
-                  className={
-                    relation === "conflict"
-                      ? `${styles.relation} ${styles.conflict}`
-                      : styles.relation
-                  }
-                >
-                  {RELATIONS[relation]}
-                </span>
-              </div>
-              <div className={`${styles.quotes} ${styles.pair}`}>
-                <Quote name={nameOf(a.author)} quote={a.quote} />
-                <Quote name={nameOf(b.author)} quote={b.quote} />
-              </div>
-              {note && <p>AI 설명: {note}</p>}
-            </article>
+          {report.differences.map((difference) => (
+            <DifferenceCard
+              key={`${difference.concept}:${difference.a.quote}:${difference.b.quote}`}
+              difference={difference}
+              nameOf={nameOf}
+            />
           ))}
         </div>
       </Section>
@@ -148,11 +56,7 @@ function ReportBody({ report, nameOf }: { report: Report; nameOf: NameOf }) {
 
       {report.questions.length > 0 && (
         <Section title="함께 확인할 질문">
-          <ol className={styles.questions}>
-            {report.questions.map((question) => (
-              <li key={question}>{question}</li>
-            ))}
-          </ol>
+          <QuestionList questions={report.questions} />
         </Section>
       )}
 

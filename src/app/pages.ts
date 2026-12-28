@@ -1,8 +1,9 @@
 import { loadConfirmDialog } from "@/shared/ui/confirm";
 import { loadMarkdown } from "@/shared/ui/lazy-markdown";
 
-/** 화면마다 코드를 나눠, 지금 여는 화면의 코드만 먼저 받는다. (로그인과 홈은 router.tsx에서 바로 불러온다) */
+/** 화면마다 코드를 나눠, 지금 여는 화면의 코드만 먼저 받는다. (메인, 내 팀, 로그인은 router.tsx에서 바로 불러온다) */
 export const pages = {
+  guide: async () => ({ Component: (await import("@/pages/guide")).GuidePage }),
   team: async () => ({ Component: (await import("@/pages/team")).TeamPage }),
   session: async () => ({ Component: (await import("@/pages/session")).SessionPage }),
   report: async () => ({ Component: (await import("@/pages/report")).ReportPage }),

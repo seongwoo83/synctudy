@@ -51,7 +51,7 @@ export function InvitePage() {
       <Page title="사용할 수 없는 초대 링크예요">
         <p>만료되었거나 새 링크로 바뀌었을 수 있어요. 팀 운영자에게 새 링크를 요청해 주세요.</p>
         <div>
-          <ButtonLink to="/" variant="primary" onClick={clearPendingInvite}>
+          <ButtonLink to="/teams" variant="primary" onClick={clearPendingInvite}>
             내 팀으로
           </ButtonLink>
         </div>
@@ -80,7 +80,7 @@ export function InvitePage() {
         <Button variant="primary" isPending={accept.isPending} onPress={() => accept.mutate(token)}>
           {accept.isPending ? "참여하는 중…" : "참여하기"}
         </Button>
-        <ButtonLink to="/" onClick={clearPendingInvite}>
+        <ButtonLink to="/teams" onClick={clearPendingInvite}>
           참여하지 않기
         </ButtonLink>
         {accept.isError && (

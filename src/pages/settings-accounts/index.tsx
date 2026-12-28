@@ -106,7 +106,7 @@ export function AccountsSettingsPage() {
   }
 
   return (
-    <Page title="설정" back={{ to: "/", label: "내 팀" }}>
+    <Page title="설정" back={{ to: "/teams", label: "내 팀" }}>
       <Section title="화면 모드">
         <ThemeSetting />
       </Section>

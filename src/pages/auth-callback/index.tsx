@@ -31,7 +31,7 @@ export function AuthCallbackPage() {
         const linkResult: LinkResult = { provider: linking, status };
         navigate("/settings/accounts", { replace: true, state: { linkResult } });
       } else if (succeeded) {
-        navigate(getPendingInvite() ? "/invite" : "/", { replace: true });
+        navigate(getPendingInvite() ? "/invite" : "/teams", { replace: true });
       } else {
         setFailed(true);
       }

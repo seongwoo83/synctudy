@@ -24,10 +24,10 @@ describe("접근 제어", () => {
     ["memberLoader", "member", null],
     ["onboardingLoader", "guest", "/login"],
     ["onboardingLoader", "noEmail", null],
-    ["onboardingLoader", "member", "/"],
+    ["onboardingLoader", "member", "/teams"],
     ["guestLoader", "guest", null],
-    ["guestLoader", "member", "/"],
-    ["guestLoader", "noEmail", "/"],
+    ["guestLoader", "member", "/teams"],
+    ["guestLoader", "noEmail", "/teams"],
   ] as const)("%s: %s → %s", async (loader, user, expected) => {
     const session = users[user] && { user: users[user] };
     getSession.mockResolvedValue({ data: { session }, error: null });

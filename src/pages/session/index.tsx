@@ -102,7 +102,7 @@ export function SessionPage() {
       <Page title="회차를 찾을 수 없어요">
         <p>주소가 잘못되었거나 참여하지 않은 팀의 회차예요.</p>
         <div>
-          <ButtonLink to="/" variant="primary">
+          <ButtonLink to="/teams" variant="primary">
             내 팀으로
           </ButtonLink>
         </div>

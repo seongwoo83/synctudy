@@ -10,6 +10,7 @@ import {
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { inviteLoader } from "@/features/teams/invite-loader";
 import { HomePage } from "@/pages/home";
+import { LandingPage } from "@/pages/landing";
 import { LoginPage } from "@/pages/login";
 import { queryClient } from "@/shared/api/query-client";
 import { loadMarkdown } from "@/shared/ui/lazy-markdown";
@@ -55,8 +56,11 @@ export const router = createBrowserRouter([
     HydrateFallback: RootFallback,
     ErrorBoundary: RootError,
     children: [
-      // 가장 먼저 여는 두 화면은 코드를 한 번 더 요청하지 않도록 첫 묶음에 넣는다.
-      { path: "/", loader: homeLoader, Component: HomePage },
+      // 가장 먼저 여는 화면(메인, 내 팀, 로그인)은 코드를 한 번 더 요청하지 않도록 첫 묶음에 넣는다.
+      // 메인은 누구나 보므로 로그인 확인을 기다리지 않는다.
+      { path: "/", Component: LandingPage },
+      { path: "/guide", lazy: pages.guide },
+      { path: "/teams", loader: homeLoader, Component: HomePage },
       { path: "/teams/:teamId", loader: teamLoader, lazy: pages.team },
       { path: "/teams/:teamId/sessions/:sessionId", loader: sessionLoader, lazy: pages.session },
       {
