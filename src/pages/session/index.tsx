@@ -6,6 +6,7 @@ import { MySubmission } from "@/features/sessions/my-submission";
 import { getTeamMembers } from "@/features/teams/api";
 import { formatDay } from "@/shared/lib/date";
 import { errorCode } from "@/shared/lib/error-code";
+import { Markdown } from "@/shared/ui/markdown";
 import { PageShell } from "@/shared/ui/page-shell";
 
 export function SessionPage() {
@@ -102,7 +103,9 @@ export function SessionPage() {
             <summary className="cursor-pointer p-4 font-medium">
               {names.has(author_id) ? (names.get(author_id) ?? "이름 없음") : "팀을 나간 멤버"}
             </summary>
-            <p className="whitespace-pre-wrap break-words px-4 pb-4 text-sm">{body}</p>
+            <div className="px-4 pb-4">
+              <Markdown>{body}</Markdown>
+            </div>
           </details>
         ))}
       </section>
