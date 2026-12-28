@@ -122,6 +122,11 @@ a {
   outline-offset: 2px;
 }
 
+// 화면을 옮길 때 읽기 시작할 위치로만 쓰는 포커스
+h1:focus {
+  outline: none;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;

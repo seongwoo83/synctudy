@@ -28,7 +28,7 @@ export function Page({ title, meta, back, action, wide, children }: PageProps) {
           </Link>
         )}
         <div className={styles.heading}>
-          <h1>{title}</h1>
+          <h1 tabIndex={-1}>{title}</h1>
           {action}
         </div>
         {meta}

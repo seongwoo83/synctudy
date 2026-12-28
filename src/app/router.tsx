@@ -1,6 +1,11 @@
 import { createBrowserRouter, type LoaderFunctionArgs } from "react-router";
 import { guestLoader, memberLoader, onboardingLoader } from "@/features/auth/guards";
-import { sessionQuery, sessionsQuery, submissionsQuery } from "@/features/sessions/api";
+import {
+  sessionQuery,
+  sessionsQuery,
+  submissionsQuery,
+  submittersQuery,
+} from "@/features/sessions/api";
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { inviteLoader } from "@/features/teams/invite-loader";
 import { queryClient } from "@/shared/api/query-client";
@@ -28,6 +33,7 @@ const teamLoader = memberPage(({ teamId = "" }) => {
   void queryClient.prefetchQuery(teamQuery(teamId));
   void queryClient.prefetchQuery(membersQuery(teamId));
   void queryClient.prefetchQuery(sessionsQuery(teamId));
+  void queryClient.prefetchQuery(submittersQuery(teamId));
 });
 
 const sessionLoader = memberPage(({ teamId = "", sessionId = "" }) => {

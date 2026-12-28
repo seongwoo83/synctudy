@@ -19,13 +19,11 @@ import styles from "./session.module.scss";
 
 const nameOf = (member: TeamMember) => member.profiles.display_name ?? "이름 없음";
 
-function SubmissionStatus({
-  members,
-  authorIds,
-}: {
-  members: TeamMember[];
-  authorIds: Set<string>;
-}) {
+type StatusProps = { members: TeamMember[]; authorIds: Set<string>; myId: string };
+
+function SubmissionStatus({ members, authorIds, myId }: StatusProps) {
+  const label = (member: TeamMember) =>
+    member.user_id === myId ? `${nameOf(member)} (나)` : nameOf(member);
   const done = members.filter(({ user_id }) => authorIds.has(user_id));
   const waiting = members.filter(({ user_id }) => !authorIds.has(user_id));
   return (
@@ -34,11 +32,11 @@ function SubmissionStatus({
         {done.map((member) => (
           <li key={member.user_id} className={styles.done}>
             <CheckIcon />
-            {nameOf(member)} 제출
+            {label(member)} 제출
           </li>
         ))}
         {waiting.map((member) => (
-          <li key={member.user_id}>{nameOf(member)} 대기</li>
+          <li key={member.user_id}>{label(member)} 대기</li>
         ))}
       </ul>
     </Section>
@@ -130,12 +128,13 @@ export function SessionPage() {
 
   return (
     <Page title={session.data.title} back={back} meta={<p>{formatDay(session.data.held_on)}</p>}>
-      <SubmissionStatus members={members.data} authorIds={authorIds} />
+      <SubmissionStatus members={members.data} authorIds={authorIds} myId={myId} />
 
       <MySubmission
         key={sessionId}
         teamId={teamId}
         sessionId={sessionId}
+        userId={myId}
         submission={submissions.data.find(({ author_id }) => author_id === myId)}
       />
 

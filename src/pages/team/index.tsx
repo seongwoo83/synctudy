@@ -112,9 +112,16 @@ export function TeamPage() {
   return (
     <Page title={team.data.name} back={HOME} wide>
       <div className={styles.columns}>
-        <SessionSection key={teamId} teamId={teamId} isOwner={isOwner} />
+        <SessionSection
+          key={teamId}
+          teamId={teamId}
+          isOwner={isOwner}
+          memberIds={members.data?.map(({ user_id }) => user_id) ?? []}
+        />
 
         <div className={styles.side}>
+          {isOwner && <InviteSection key={teamId} teamId={teamId} />}
+
           <Section title={members.data ? `멤버 ${members.data.length}명` : "멤버"}>
             {remove.isError && (
               <ErrorNotice error={remove.error}>처리하지 못했어요. 다시 시도해 주세요.</ErrorNotice>
@@ -146,8 +153,6 @@ export function TeamPage() {
               })}
             </ul>
           </Section>
-
-          {isOwner && <InviteSection key={teamId} teamId={teamId} />}
         </div>
       </div>
     </Page>

@@ -15,7 +15,7 @@ export function LoginPage() {
   return (
     <main className={styles.main}>
       <div className={styles.intro}>
-        <h1>스터디 정리를 한곳에</h1>
+        <h1 tabIndex={-1}>스터디 정리를 한곳에</h1>
         <p>각자 정리한 노트를 회차마다 모으고, 서로 어떻게 이해했는지 비교해 보세요.</p>
       </div>
       {getPendingInvite() && (

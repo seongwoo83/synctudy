@@ -26,13 +26,18 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
     return window.confirm([options.title, options.body].filter(Boolean).join("\n"));
   }
   return new Promise((resolve) => {
-    useRequest.getState().request?.onAnswer(false);
+    dismissConfirm();
     const onAnswer = (confirmed: boolean) => {
       useRequest.setState({ request: null });
       resolve(confirmed);
     };
     useRequest.setState({ request: { ...options, Dialog, onAnswer } });
   });
+}
+
+/** 열려 있는 확인창을 취소로 닫는다. */
+export function dismissConfirm(): void {
+  useRequest.getState().request?.onAnswer(false);
 }
 
 export function ConfirmHost() {

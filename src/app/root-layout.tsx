@@ -1,13 +1,12 @@
-import { useEffect } from "react";
-import { Link, Outlet, ScrollRestoration, useRevalidator } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, Outlet, ScrollRestoration, useLocation, useRevalidator } from "react-router";
 import { hasVerifiedEmail } from "@/features/auth/guards";
-import { useSession } from "@/features/auth/use-session";
+import { useSession, watchSession } from "@/features/auth/use-session";
 import { queryClient } from "@/shared/api/query-client";
-import { getAuth } from "@/shared/api/supabase";
 import { useIsDark, useTheme } from "@/shared/lib/theme";
 import { whenIdle } from "@/shared/lib/when-idle";
 import { Button, ButtonLink } from "@/shared/ui/button";
-import { ConfirmHost } from "@/shared/ui/confirm";
+import { ConfirmHost, dismissConfirm } from "@/shared/ui/confirm";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { MoonIcon, SunIcon } from "@/shared/ui/icons";
 import { Page } from "@/shared/ui/page";
@@ -74,14 +73,24 @@ export function RootLayout() {
   const isMember = Boolean(session && hasVerifiedEmail(session.user));
 
   // 로그아웃하거나 세션이 만료되면(다른 탭 포함) 받아 둔 데이터를 지우고 접근 권한을 다시 확인한다.
+  useEffect(
+    () =>
+      watchSession(() => {
+        queryClient.clear();
+        void revalidate();
+      }),
+    [revalidate],
+  );
+
+  // 화면이 바뀌면 이전 화면의 확인창을 닫고, 스크린리더가 새 제목을 읽도록 포커스를 옮긴다.
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
   useEffect(() => {
-    const { data } = getAuth().onAuthStateChange((event) => {
-      if (event !== "SIGNED_OUT") return;
-      queryClient.clear();
-      void revalidate();
-    });
-    return () => data.subscription.unsubscribe();
-  }, [revalidate]);
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    dismissConfirm();
+    document.querySelector("h1")?.focus({ preventScroll: true });
+  }, [pathname]);
 
   useEffect(() => {
     if (isMember) whenIdle(preloadPages);

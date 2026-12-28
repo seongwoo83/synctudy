@@ -7,15 +7,27 @@ import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { ForwardIcon } from "@/shared/ui/icons";
 import list from "@/shared/ui/list.module.scss";
 import { Section } from "@/shared/ui/page";
-import { sessionQuery, sessionsQuery, submissionsQuery } from "./api";
+import { sessionQuery, sessionsQuery, submissionsQuery, submittersQuery } from "./api";
 
 const CreateSessionDialog = lazy(() => import("./create-session-dialog"));
 
-export function SessionSection({ teamId, isOwner }: { teamId: string; isOwner: boolean }) {
+type Props = { teamId: string; isOwner: boolean; memberIds: string[] };
+
+export function SessionSection({ teamId, isOwner, memberIds }: Props) {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [opening, startOpening] = useTransition();
   const sessions = useQuery(sessionsQuery(teamId));
+  const submitters = useQuery(submittersQuery(teamId));
+
+  /** 불러오지 못했으면 표시하지 않는다. 회차 목록은 그대로 쓸 수 있다. */
+  function progress(sessionId: string): string {
+    if (!submitters.data || memberIds.length === 0) return "";
+    const done = submitters.data.filter(
+      ({ session_id, author_id }) => session_id === sessionId && memberIds.includes(author_id),
+    ).length;
+    return done === memberIds.length ? " · 모두 제출" : ` · ${done}/${memberIds.length} 제출`;
+  }
 
   /** 누르기 직전에 미리 받아 두면 화면이 바로 뜬다. */
   function prefetch(sessionId: string) {
@@ -64,7 +76,10 @@ export function SessionSection({ teamId, isOwner }: { teamId: string; isOwner: b
                 <span className={list.main}>
                   <span className={list.title}>{title}</span>
                   <br />
-                  <span className={list.sub}>{formatDay(held_on)}</span>
+                  <span className={list.sub}>
+                    {formatDay(held_on)}
+                    {progress(id)}
+                  </span>
                 </span>
                 <ForwardIcon />
               </Link>

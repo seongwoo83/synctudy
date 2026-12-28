@@ -69,6 +69,17 @@ export async function getSubmissions(sessionId: string): Promise<Submission[]> {
   return z.array(submissionSchema).parse(data);
 }
 
+/** 회차마다 누가 제출했는지. 본문은 받지 않는다. */
+async function getSubmitters(teamId: string) {
+  if (!isId(teamId)) return [];
+  const { data, error } = await getDb()
+    .from("submissions")
+    .select("session_id, author_id")
+    .eq("workspace_id", teamId);
+  if (error) throw error;
+  return z.array(z.object({ session_id: z.string(), author_id: z.string() })).parse(data);
+}
+
 /** 작성자는 DB가 로그인한 사용자로 채운다. */
 export async function createSubmission(
   teamId: string,
@@ -126,4 +137,10 @@ export const submissionsQuery = (teamId: string, sessionId: string) =>
   queryOptions({
     queryKey: ["teams", teamId, "sessions", sessionId, "submissions"],
     queryFn: () => getSubmissions(sessionId),
+  });
+
+export const submittersQuery = (teamId: string) =>
+  queryOptions({
+    queryKey: ["teams", teamId, "submitters"],
+    queryFn: () => getSubmitters(teamId),
   });

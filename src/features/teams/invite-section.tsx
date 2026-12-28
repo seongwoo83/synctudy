@@ -13,7 +13,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeSty
 /** 운영자에게만 보여준다. */
 export function InviteSection({ teamId }: { teamId: string }) {
   const queryClient = useQueryClient();
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const queryKey = ["teams", teamId, "invitation"];
 
   const expiry = useQuery({ queryKey, queryFn: () => getInvitationExpiry(teamId) });
@@ -36,18 +36,28 @@ export function InviteSection({ teamId }: { teamId: string }) {
       });
       if (!confirmed) return;
     }
-    setCopied(false);
+    setCopy("idle");
     issue.mutate();
   }
 
   async function handleCopy(link: string) {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
+      setCopy("done");
     } catch {
-      // 권한이 없으면 입력창의 링크를 직접 복사할 수 있다.
-      setCopied(false);
+      setCopy("failed");
     }
+  }
+
+  // 쓰고 있는 링크가 있는지 모르는 채로 새로 만들면 예고 없이 무효가 되므로 먼저 확인하게 한다.
+  if (expiry.isLoadingError) {
+    return (
+      <Section title="초대 링크">
+        <ErrorNotice error={expiry.error} onRetry={() => expiry.refetch()}>
+          초대 링크 상태를 불러오지 못했어요.
+        </ErrorNotice>
+      </Section>
+    );
   }
 
   return (
@@ -67,8 +77,11 @@ export function InviteSection({ teamId }: { teamId: string }) {
             className={field.input}
           />
           <Button variant="primary" onPress={() => handleCopy(url)}>
-            <span aria-live="polite">{copied ? "복사했어요" : "링크 복사"}</span>
+            <span aria-live="polite">{copy === "done" ? "복사했어요" : "링크 복사"}</span>
           </Button>
+          {copy === "failed" && (
+            <ErrorNotice>복사하지 못했어요. 위 링크를 선택해 직접 복사해 주세요.</ErrorNotice>
+          )}
           <p>이 링크는 지금만 볼 수 있어요. 화면을 떠나기 전에 복사해 주세요.</p>
         </>
       )}

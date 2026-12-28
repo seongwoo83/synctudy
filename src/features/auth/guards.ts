@@ -1,6 +1,7 @@
 import type { User } from "@supabase/auth-js";
 import { redirect } from "react-router";
 import { getAuth } from "@/shared/api/supabase";
+import { setSession } from "./use-session";
 
 /**
  * 화면 이동을 위한 확인이다. 데이터 보호는 RLS가 담당한다.
@@ -8,6 +9,8 @@ import { getAuth } from "@/shared/api/supabase";
 async function getCurrentUser(): Promise<User | null> {
   const { data, error } = await getAuth().getSession();
   if (error) throw error;
+  // 화면이 처음 그려질 때부터 세션을 알 수 있게 한다.
+  setSession(data.session);
   return data.session?.user ?? null;
 }
 

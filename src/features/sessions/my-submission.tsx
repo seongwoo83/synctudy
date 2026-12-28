@@ -17,20 +17,24 @@ import {
   deleteSubmission,
   type Submission,
   submissionsQuery,
+  submittersQuery,
   updateSubmission,
 } from "./api";
+import { type Draft, readDraft, writeDraft } from "./draft-storage";
 import styles from "./my-submission.module.scss";
 import { bodyLength, canSubmit, MAX_BODY_LENGTH } from "./submission-body";
 
-type Props = { teamId: string; sessionId: string; submission: Submission | undefined };
+type Props = {
+  teamId: string;
+  sessionId: string;
+  userId: string;
+  submission: Submission | undefined;
+};
 
-/** base: 편집을 시작할 때 저장되어 있던 정리. 처음 쓰는 글이면 undefined */
-type Draft = { body: string; base: Submission | undefined };
-
-export function MySubmission({ teamId, sessionId, submission }: Props) {
+export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
   const queryClient = useQueryClient();
   // null이면 편집 중이 아니다. 편집 중에는 목록을 다시 불러와도 입력한 내용을 덮어쓰지 않는다.
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState(() => readDraft(userId, sessionId));
   const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -40,6 +44,7 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: submissionsKey });
+    void queryClient.invalidateQueries({ queryKey: submittersQuery(teamId).queryKey });
     // 새로 들어온 멤버의 이름이 빠지지 않도록 함께 갱신한다.
     void queryClient.invalidateQueries({ queryKey: ["teams", teamId, "members"] });
   }
@@ -77,7 +82,23 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
     onSettled: refresh,
   });
 
-  useUnsavedWarning(draft !== null && draft.body !== (draft.base?.body ?? ""));
+  const unsaved = draft !== null && draft.body !== (draft.base?.body ?? "");
+  useEffect(() => {
+    writeDraft(userId, sessionId, unsaved ? draft : null);
+  }, [userId, sessionId, unsaved, draft]);
+  useUnsavedWarning(unsaved, () => writeDraft(userId, sessionId, null));
+
+  async function handleCancel() {
+    const confirmed =
+      !unsaved ||
+      (await confirm({
+        title: "수정한 내용을 버릴까요?",
+        body: "저장된 정리는 그대로 남아요.",
+        confirmLabel: "버리기",
+        cancelLabel: "계속 작성",
+      }));
+    if (confirmed) closeEditor();
+  }
 
   // 누른 버튼이 사라지면 키보드 포커스를 다음에 쓸 곳으로 옮긴다.
   const editing = !submission || draft !== null;
@@ -181,14 +202,23 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
           placeholder="스터디에서 정리한 내용을 붙여넣어 주세요. 마크다운을 쓸 수 있어요."
           className={`${field.input} ${styles.textarea}`}
         />
-        {/* maxLength는 붙여넣은 글을 말없이 자르므로 쓰지 않고 글자 수로 알려준다. */}
-        <Text slot="description" className={styles.hint}>
-          <span>제출하면 팀원 모두가 볼 수 있어요.</span>
-          <span className={isOver ? `${styles.count} ${styles.over}` : styles.count}>
-            {length.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}자
-            {isOver && ` (${(length - MAX_BODY_LENGTH).toLocaleString()}자 초과)`}
-          </span>
-        </Text>
+        <div>
+          {/* maxLength는 붙여넣은 글을 말없이 자르므로 쓰지 않고 글자 수로 알려준다. */}
+          <Text slot="description" className={styles.hint}>
+            <span>제출하면 팀원 모두가 볼 수 있어요.</span>
+            <span className={isOver ? `${styles.count} ${styles.over}` : styles.count}>
+              {length.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}자
+            </span>
+          </Text>
+          {/* 글자를 칠 때마다가 아니라 한도를 넘는 순간에만 읽어 준다. */}
+          <div role="status">
+            {isOver && (
+              <p className={field.error}>
+                {MAX_BODY_LENGTH.toLocaleString()}자를 넘어 제출할 수 없어요. 내용을 줄여 주세요.
+              </p>
+            )}
+          </div>
+        </div>
         {conflicted && (
           <div role="alert" className={styles.conflict}>
             {submission ? (
@@ -223,7 +253,7 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
             {saveLabel()}
           </Button>
           {submission && (
-            <Button isDisabled={save.isPending} onPress={closeEditor}>
+            <Button isDisabled={save.isPending} onPress={handleCancel}>
               취소
             </Button>
           )}

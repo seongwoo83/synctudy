@@ -27,7 +27,7 @@ export default function CreateTeamDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog title="팀 만들기" onClose={onClose}>
+    <Dialog title="팀 만들기" isBusy={create.isPending} onClose={onClose}>
       <Form onSubmit={handleSubmit} className={form.dialog ?? ""}>
         <TextField
           label="팀 이름"
@@ -43,7 +43,7 @@ export default function CreateTeamDialog({ onClose }: { onClose: () => void }) {
           <ErrorNotice error={create.error}>팀을 만들지 못했어요. 다시 시도해 주세요.</ErrorNotice>
         )}
         <DialogActions>
-          <Button variant="raised" onPress={onClose}>
+          <Button variant="raised" isDisabled={create.isPending} onPress={onClose}>
             취소
           </Button>
           <Button type="submit" variant="primary" isPending={create.isPending}>

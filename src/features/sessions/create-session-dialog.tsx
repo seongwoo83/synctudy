@@ -39,7 +39,7 @@ export default function CreateSessionDialog({ teamId, onClose }: Props) {
   }
 
   return (
-    <Dialog title="회차 만들기" onClose={onClose}>
+    <Dialog title="회차 만들기" isBusy={create.isPending} onClose={onClose}>
       <Form onSubmit={handleSubmit} className={form.dialog ?? ""}>
         <TextField
           label="제목"
@@ -65,7 +65,7 @@ export default function CreateSessionDialog({ teamId, onClose }: Props) {
           </ErrorNotice>
         )}
         <DialogActions>
-          <Button variant="raised" onPress={onClose}>
+          <Button variant="raised" isDisabled={create.isPending} onPress={onClose}>
             취소
           </Button>
           <Button type="submit" variant="primary" isPending={create.isPending}>
