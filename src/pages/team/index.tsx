@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { SessionSection } from "@/features/sessions/session-section";
 import { getTeam, getTeamMembers, removeMember, type TeamMember } from "@/features/teams/api";
 import { InviteSection } from "@/features/teams/invite-section";
 import { errorCode } from "@/shared/lib/error-code";
@@ -40,7 +41,8 @@ export function TeamPage() {
 
   if (team.isPending) return <PageShell title="불러오는 중…" />;
 
-  const loadError = team.error ?? members.error;
+  // 이미 불러온 내용이 있으면 새로고침에 실패해도 입력 중인 화면을 유지한다.
+  const loadError = [team, members].find((query) => query.isLoadingError)?.error;
   if (loadError) {
     return (
       <PageShell title="팀을 불러오지 못했어요">
@@ -73,6 +75,8 @@ export function TeamPage() {
 
   return (
     <PageShell title={team.data.name}>
+      <SessionSection key={teamId} teamId={teamId} isOwner={isOwner ?? false} />
+
       <section>
         <h2 className="font-semibold">멤버</h2>
         <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">

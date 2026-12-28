@@ -1,0 +1,106 @@
+import { z } from "zod";
+import { getSupabase } from "@/shared/api/supabase";
+
+const sessionSchema = z.object({ id: z.string(), title: z.string(), held_on: z.string() });
+
+const submissionSchema = z.object({
+  id: z.string(),
+  author_id: z.string(),
+  body: z.string(),
+  updated_at: z.string(),
+});
+
+const submissionColumns = "id, author_id, body, updated_at";
+
+export type StudySession = z.infer<typeof sessionSchema>;
+export type Submission = z.infer<typeof submissionSchema>;
+
+/** 최근 회차부터 */
+export async function getSessions(teamId: string): Promise<StudySession[]> {
+  const { data, error } = await getSupabase()
+    .from("study_sessions")
+    .select("id, title, held_on")
+    .eq("workspace_id", teamId)
+    .order("held_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return z.array(sessionSchema).parse(data);
+}
+
+/** 없는 회차이거나 멤버가 아니면 null */
+export async function getSession(teamId: string, sessionId: string): Promise<StudySession | null> {
+  if (!z.array(z.guid()).safeParse([teamId, sessionId]).success) return null;
+  const { data, error } = await getSupabase()
+    .from("study_sessions")
+    .select("id, title, held_on")
+    .eq("workspace_id", teamId)
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (error) throw error;
+  return sessionSchema.nullable().parse(data);
+}
+
+/** @returns 새 회차의 id */
+export async function createSession(
+  teamId: string,
+  { title, heldOn }: { title: string; heldOn: string },
+): Promise<string> {
+  const { data, error } = await getSupabase()
+    .from("study_sessions")
+    .insert({ workspace_id: teamId, title, held_on: heldOn })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return z.object({ id: z.string() }).parse(data).id;
+}
+
+export async function getSubmissions(sessionId: string): Promise<Submission[]> {
+  const { data, error } = await getSupabase()
+    .from("submissions")
+    .select(submissionColumns)
+    .eq("session_id", sessionId)
+    .order("created_at");
+  if (error) throw error;
+  return z.array(submissionSchema).parse(data);
+}
+
+/** 작성자는 DB가 로그인한 사용자로 채운다. */
+export async function createSubmission(
+  teamId: string,
+  sessionId: string,
+  body: string,
+): Promise<Submission> {
+  const { data, error } = await getSupabase()
+    .from("submissions")
+    .insert({ workspace_id: teamId, session_id: sessionId, body })
+    .select(submissionColumns)
+    .single();
+  if (error) throw error;
+  return submissionSchema.parse(data);
+}
+
+/** 편집을 시작한 뒤 다른 곳에서 바뀌었으면 덮어쓰지 않고 오류를 던진다. */
+export async function updateSubmission(
+  { id, updated_at }: Pick<Submission, "id" | "updated_at">,
+  body: string,
+): Promise<Submission> {
+  const { data, error } = await getSupabase()
+    .from("submissions")
+    .update({ body })
+    .eq("id", id)
+    .eq("updated_at", updated_at)
+    .select(submissionColumns)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("정리가 그사이 수정되었거나 삭제되었습니다.");
+  return submissionSchema.parse(data);
+}
+
+export async function deleteSubmission(id: string): Promise<void> {
+  const { error, count } = await getSupabase()
+    .from("submissions")
+    .delete({ count: "exact" })
+    .eq("id", id);
+  if (error) throw error;
+  if (count === 0) throw new Error("삭제된 정리가 없습니다.");
+}
