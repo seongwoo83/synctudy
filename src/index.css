@@ -65,8 +65,12 @@
       @apply mt-1;
     }
 
-    .contains-task-list {
-      @apply list-none pl-1;
+    .task-list-item {
+      @apply list-none;
+    }
+
+    .task-list-item > input {
+      @apply mr-1.5 -ml-5;
     }
 
     a {
@@ -99,6 +103,11 @@
 
     hr {
       @apply my-6 border-zinc-300 dark:border-zinc-700;
+    }
+
+    /* 라이브러리가 붙이는 클래스라 Tailwind가 스스로 찾지 못한다. */
+    .sr-only {
+      @apply sr-only;
     }
 
     .footnotes {
