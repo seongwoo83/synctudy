@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type LoginProvider, signInWithProvider } from "@/features/auth/api";
+import { getPendingInvite } from "@/features/teams/invite-flow";
 import { PageShell } from "@/shared/ui/page-shell";
 
 const PROVIDERS: { id: LoginProvider; label: string; className: string }[] = [
@@ -44,6 +45,9 @@ export function LoginPage() {
       <p className="text-zinc-600 dark:text-zinc-400">
         각자 정리한 스터디 노트를 모아, 서로 다르게 이해한 점과 출처가 남는 팀 정본을 만들어 줍니다.
       </p>
+      {getPendingInvite() && (
+        <p className="font-medium">로그인하면 초대받은 팀을 확인할 수 있어요.</p>
+      )}
       <div className="flex max-w-sm flex-col gap-3">
         {PROVIDERS.map(({ id, label, className }) => (
           <button
