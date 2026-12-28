@@ -1,6 +1,6 @@
 import type { Report } from "@/features/reports/report";
 
-/** 메인 페이지에 보여주는 예시. 이름과 내용은 지어낸 것이다. */
+/** 사용 방법 화면에 보여주는 예시. 이름과 내용은 지어낸 것이다. */
 export const sampleNotes = [
   {
     author: "민준",

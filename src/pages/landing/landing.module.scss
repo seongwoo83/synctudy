@@ -1,59 +1,72 @@
 @use "../../shared/styles/mixins" as *;
 
 .main {
-  display: flex;
-  flex-direction: column;
-  gap: 4.5rem;
   max-width: 64rem;
   margin-inline: auto;
-  padding: 2rem 1.25rem calc(5rem + env(safe-area-inset-bottom));
+  padding: 0 1.25rem env(safe-area-inset-bottom);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 
   @include wide {
-    gap: 7rem;
-    padding: 5rem 1.5rem 8rem;
-  }
-
-  h2 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.015em;
-
-    @include wide {
-      font-size: 2rem;
-    }
-  }
-
-  h3 {
-    font-size: 1.125rem;
-    font-weight: 700;
+    padding-inline: 1.5rem;
   }
 }
 
 .hero {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 1.25rem;
+  justify-content: center;
+  gap: 3rem;
+  min-height: calc(100svh - 8rem);
 
   h1 {
-    font-size: clamp(2rem, 9.5vw, 2.5rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-size: clamp(2rem, 9.5vw, 5rem);
+    font-weight: inherit;
     line-height: 1.25;
+  }
+}
 
-    @include wide {
-      font-size: 3.75rem;
-      line-height: 1.2;
+.mark {
+  width: 7rem;
+  height: auto;
+
+  @include wide {
+    width: 11rem;
+  }
+}
+
+.line,
+.closing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 70svh;
+}
+
+.line {
+  display: block;
+  align-content: center;
+  font-size: clamp(1.625rem, 7.5vw, 3.5rem);
+  line-height: 1.4;
+
+  // 화면에 들어오면서 또렷해진다. 지원하지 않는 브라우저에서는 처음부터 보인다.
+  @include motion {
+    @supports (animation-timeline: view()) {
+      animation: appear linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
     }
   }
+}
 
-  > p {
-    max-width: 32em;
-    font-size: 1.0625rem;
+.closing {
+  gap: 2rem;
+  min-height: 80svh;
 
-    @include wide {
-      font-size: 1.25rem;
-    }
+  h2 {
+    font-size: clamp(1.75rem, 8vw, 4rem);
+    font-weight: inherit;
+    line-height: 1.3;
   }
 }
 
@@ -61,135 +74,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
-  margin-top: 0.5rem;
+  letter-spacing: normal;
 }
 
-.head {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-
-  .head {
-    margin-bottom: 0.75rem;
+@keyframes appear {
+  from {
+    opacity: 0.1;
   }
-}
-
-.notes {
-  display: grid;
-  gap: 0.75rem;
-
-  @include wide {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.note {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-// 아래 리포트에서 비교하는 문장
-.compared {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  scroll-margin-top: 1.5rem;
-
-  @include wide {
-    gap: 3rem;
-  }
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-
-  li {
-    display: grid;
-    grid-template-columns: 2.5rem 1fr;
-    gap: 0.5rem 0;
-
-    > p {
-      grid-column: 2;
-    }
-
-    @include wide {
-      grid-template-columns: 4rem 18rem 1fr;
-
-      > p {
-        grid-column: 3;
-      }
-    }
-  }
-}
-
-.number {
-  color: var(--accent);
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.who {
-  font-size: 0.9375rem;
-}
-
-.feature {
-  display: grid;
-  gap: 1rem;
-
-  @include wide {
-    grid-template-columns: 18rem 1fr;
-    gap: 4rem;
-  }
-}
-
-.featureText {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-// 표가 칸을 밀어내지 않고 자기 안에서 스크롤하게 한다.
-.featureExample {
-  min-width: 0;
-}
-
-.facts {
-  display: grid;
-  gap: 2rem;
-
-  @include wide {
-    grid-template-columns: 1fr 1fr;
-    gap: 2.5rem 4rem;
-  }
-
-  dt {
-    margin-bottom: 0.375rem;
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-}
-
-.closing {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.25rem;
 }

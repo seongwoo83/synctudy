@@ -9,29 +9,10 @@ import { Button, ButtonLink } from "@/shared/ui/button";
 import { ConfirmHost, dismissConfirm } from "@/shared/ui/confirm";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { MoonIcon, SunIcon } from "@/shared/ui/icons";
+import { Mark } from "@/shared/ui/mark";
 import { Page } from "@/shared/ui/page";
 import { preloadPages } from "./pages";
 import styles from "./root-layout.module.scss";
-
-/** 앱 아이콘(public/favicon.svg)의 무늬: 여러 노트가 하나로 모인다. */
-function Mark() {
-  return (
-    <svg viewBox="100 120 330 272" width="26" height="22" aria-hidden="true">
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="36"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M118 146H174C246 146 236 256 308 256" />
-        <path d="M118 256H308" />
-        <path d="M118 366H174C246 366 236 256 308 256" />
-      </g>
-      <circle cx="364" cy="256" r="52" fill="var(--accent)" />
-    </svg>
-  );
-}
 
 function ThemeButton() {
   const isDark = useIsDark();
@@ -52,7 +33,7 @@ function Header({ isMember, canSignIn }: { isMember: boolean; canSignIn?: boolea
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.logo}>
-        <Mark />
+        <Mark width="26" height="22" />
         Synctudy
       </Link>
       <div className={styles.actions}>
@@ -108,7 +89,10 @@ export function RootLayout() {
 
   return (
     <>
-      <Header isMember={isMember} canSignIn={session === null && pathname === "/"} />
+      <Header
+        isMember={isMember}
+        canSignIn={session === null && ["/", "/guide"].includes(pathname)}
+      />
       <Outlet />
       <ConfirmHost />
       <ScrollRestoration />

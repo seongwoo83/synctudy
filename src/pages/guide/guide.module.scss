@@ -1,0 +1,163 @@
+@use "../../shared/styles/mixins" as *;
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 4.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 2rem 1.25rem calc(5rem + env(safe-area-inset-bottom));
+
+  @include wide {
+    gap: 7rem;
+    padding: 3.5rem 1.5rem 8rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+
+    @include wide {
+      font-size: 2.75rem;
+    }
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+
+    @include wide {
+      font-size: 2rem;
+    }
+  }
+
+  h3,
+  .stepTitle h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .head {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.notes {
+  display: grid;
+  gap: 0.75rem;
+
+  @include wide {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+// 아래 리포트에서 비교하는 문장
+.compared {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  @include wide {
+    gap: 3rem;
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 0.5rem 0;
+
+    > p {
+      grid-column: 2;
+    }
+
+    @include wide {
+      grid-template-columns: 4rem 18rem 1fr;
+
+      > p {
+        grid-column: 3;
+      }
+    }
+  }
+}
+
+.number {
+  color: var(--accent);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.who {
+  font-size: 0.9375rem;
+}
+
+.feature {
+  display: grid;
+  gap: 1rem;
+
+  @include wide {
+    grid-template-columns: 18rem 1fr;
+    gap: 4rem;
+  }
+}
+
+.featureText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// 표가 칸을 밀어내지 않고 자기 안에서 스크롤하게 한다.
+.featureExample {
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  gap: 2rem;
+
+  @include wide {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem 4rem;
+  }
+
+  dt {
+    margin-bottom: 0.375rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+}

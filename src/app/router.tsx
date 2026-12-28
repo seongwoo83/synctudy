@@ -59,6 +59,7 @@ export const router = createBrowserRouter([
       // 가장 먼저 여는 화면(메인, 내 팀, 로그인)은 코드를 한 번 더 요청하지 않도록 첫 묶음에 넣는다.
       // 메인은 누구나 보므로 로그인 확인을 기다리지 않는다.
       { path: "/", Component: LandingPage },
+      { path: "/guide", lazy: pages.guide },
       { path: "/teams", loader: homeLoader, Component: HomePage },
       { path: "/teams/:teamId", loader: teamLoader, lazy: pages.team },
       { path: "/teams/:teamId/sessions/:sessionId", loader: sessionLoader, lazy: pages.session },
