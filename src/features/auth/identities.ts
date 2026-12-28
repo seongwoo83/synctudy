@@ -1,5 +1,5 @@
-import type { UserIdentity } from "@supabase/supabase-js";
-import { getSupabase } from "@/shared/api/supabase";
+import type { UserIdentity } from "@supabase/auth-js";
+import { getAuth } from "@/shared/api/supabase";
 import type { LoginProvider } from "./api";
 
 export const PROVIDER_LABELS: Record<LoginProvider, string> = {
@@ -8,14 +8,14 @@ export const PROVIDER_LABELS: Record<LoginProvider, string> = {
 };
 
 export async function getIdentities(): Promise<UserIdentity[]> {
-  const { data, error } = await getSupabase().auth.getUserIdentities();
+  const { data, error } = await getAuth().getUserIdentities();
   if (error) throw error;
   return data.identities;
 }
 
 /** 성공하면 브라우저가 로그인 제공자 화면으로 이동한다. */
 export async function linkProvider(provider: LoginProvider): Promise<void> {
-  const { error } = await getSupabase().auth.linkIdentity({
+  const { error } = await getAuth().linkIdentity({
     provider,
     options: { redirectTo: `${window.location.origin}/auth/callback` },
   });
@@ -23,7 +23,7 @@ export async function linkProvider(provider: LoginProvider): Promise<void> {
 }
 
 export async function unlinkProvider(identity: UserIdentity): Promise<void> {
-  const { auth } = getSupabase();
+  const auth = getAuth();
   const { error } = await auth.unlinkIdentity(identity);
   if (error) throw error;
   // 해제하면 대표 이메일이 바뀔 수 있어 세션의 사용자 정보를 갱신한다.

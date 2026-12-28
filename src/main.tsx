@@ -1,12 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
-import { App } from "@/app/app";
+import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css";
+import "./shared/styles/global.scss";
+import { App } from "./app/app";
+import { initTheme } from "./shared/lib/theme";
 
-const rootElement = document.getElementById("root");
-if (!rootElement) throw new Error("#root 요소를 찾을 수 없습니다.");
+initTheme();
 
-createRoot(rootElement).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("#root 요소를 찾을 수 없습니다.");
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

@@ -1,0 +1,39 @@
+@use "../../shared/styles/mixins" as *;
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.theme {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+
+  &[data-selected] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  &[data-focus-visible] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.status {
+  font-weight: 600;
+}
+
+.fixed {
+  flex-shrink: 0;
+  max-width: 45%;
+  font-size: 0.9375rem;
+  text-align: right;
+}

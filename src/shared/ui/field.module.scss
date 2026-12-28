@@ -1,0 +1,32 @@
+@use "../styles/mixins" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--field, var(--surface));
+  // 16px보다 작으면 iOS가 입력할 때 화면을 확대한다.
+  font-size: 1rem;
+
+  &:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+}
+
+.error {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

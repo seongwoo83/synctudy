@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guestLoader, memberLoader, onboardingLoader } from "./guards";
 
 const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
-vi.mock("@/shared/api/supabase", () => ({ getSupabase: () => ({ auth: { getSession } }) }));
+vi.mock("@/shared/api/supabase", () => ({ getAuth: () => ({ getSession }) }));
 
 const member = { email: "a@example.com", email_confirmed_at: "2026-01-01T00:00:00Z" };
 const users = {

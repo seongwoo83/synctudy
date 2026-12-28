@@ -1,6 +1,7 @@
-import type { UserIdentity } from "@supabase/supabase-js";
+import type { UserIdentity } from "@supabase/auth-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation } from "react-router";
+import { Radio, RadioGroup } from "react-aria-components/RadioGroup";
+import { useLocation } from "react-router";
 import type { LoginProvider } from "@/features/auth/api";
 import {
   emailAfterUnlink,
@@ -10,9 +11,15 @@ import {
   unlinkProvider,
 } from "@/features/auth/identities";
 import { endLinkFlow, type LinkResult, startLinkFlow } from "@/features/auth/link-flow";
+import { SignOutButton } from "@/features/auth/sign-out-button";
 import { useSession } from "@/features/auth/use-session";
-import { errorCode } from "@/shared/lib/error-code";
-import { PageShell } from "@/shared/ui/page-shell";
+import { type Theme, useTheme } from "@/shared/lib/theme";
+import { Button } from "@/shared/ui/button";
+import { confirm } from "@/shared/ui/confirm";
+import { ErrorNotice, Loading } from "@/shared/ui/feedback";
+import list from "@/shared/ui/list.module.scss";
+import { Page, Section } from "@/shared/ui/page";
+import styles from "./settings.module.scss";
 
 const PROVIDERS: LoginProvider[] = ["google", "kakao"];
 
@@ -28,6 +35,31 @@ function linkMessage({ provider, status }: LinkResult): string {
     case "failed":
       return `${label} 계정을 연결하지 못했어요. 다시 시도해 주세요.`;
   }
+}
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "system", label: "기기 설정" },
+  { value: "light", label: "라이트" },
+  { value: "dark", label: "다크" },
+];
+
+function ThemeSetting() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <RadioGroup
+      aria-label="화면 모드"
+      orientation="horizontal"
+      value={theme}
+      onChange={(value) => setTheme(value as Theme)}
+      className={styles.themes ?? ""}
+    >
+      {THEMES.map(({ value, label }) => (
+        <Radio key={value} value={value} className={styles.theme ?? ""}>
+          {label}
+        </Radio>
+      ))}
+    </RadioGroup>
+  );
 }
 
 export function AccountsSettingsPage() {
@@ -62,95 +94,97 @@ export function AccountsSettingsPage() {
     link.mutate(provider);
   }
 
-  function handleUnlink(provider: LoginProvider, identity: UserIdentity, nextEmail: string) {
-    const message = [`${PROVIDER_LABELS[provider]} 연결을 해제할까요?`];
-    if (nextEmail !== currentEmail) message.push(`계정 이메일이 ${nextEmail}(으)로 바뀝니다.`);
-    if (!window.confirm(message.join("\n"))) return;
+  async function handleUnlink(provider: LoginProvider, identity: UserIdentity, nextEmail: string) {
+    const confirmed = await confirm({
+      title: `${PROVIDER_LABELS[provider]} 연결을 해제할까요?`,
+      body: nextEmail === currentEmail ? undefined : `계정 이메일이 ${nextEmail}(으)로 바뀌어요.`,
+      confirmLabel: "해제",
+    });
+    if (!confirmed) return;
     link.reset();
     unlink.mutate(identity);
   }
 
   return (
-    <PageShell title="계정 연결">
-      <p className="text-zinc-600 dark:text-zinc-400">
-        로그인 수단을 연결하면 어느 쪽으로 로그인해도 같은 계정을 사용합니다.
-      </p>
+    <Page title="설정" back={{ to: "/", label: "내 팀" }}>
+      <Section title="화면 모드">
+        <ThemeSetting />
+      </Section>
 
-      {linkResult && link.isIdle && unlink.isIdle && (
-        <p role="status" className="text-sm font-medium">
-          {linkMessage(linkResult)}
-        </p>
-      )}
-      {actionError && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {link.isError ? "연결을 시작하지 못했어요." : "연결을 해제하지 못했어요."} 다시 시도해
-          주세요. (오류 코드: {errorCode(actionError)})
-        </p>
-      )}
+      <Section title="로그인 수단">
+        <p>연결해 두면 어느 쪽으로 로그인해도 같은 계정을 써요.</p>
+        {linkResult && link.isIdle && unlink.isIdle && (
+          <p role="status" className={styles.status}>
+            {linkMessage(linkResult)}
+          </p>
+        )}
+        {actionError && (
+          <ErrorNotice error={actionError}>
+            {link.isError ? "연결을 시작하지 못했어요." : "연결을 해제하지 못했어요."} 다시 시도해
+            주세요.
+          </ErrorNotice>
+        )}
+        {identities.isPending && <Loading />}
+        {identities.isLoadingError && (
+          <ErrorNotice error={identities.error} onRetry={() => identities.refetch()}>
+            연결 상태를 불러오지 못했어요.
+          </ErrorNotice>
+        )}
+        {identities.data && (
+          <ul className={list.list}>
+            {PROVIDERS.map((provider) => {
+              const label = PROVIDER_LABELS[provider];
+              const identity = identities.data.find((item) => item.provider === provider);
+              const nextEmail =
+                identity && emailAfterUnlink(identities.data, identity, currentEmail);
+              return (
+                <li key={provider} className={list.row}>
+                  <div className={list.main}>
+                    <p className={list.title}>{label}</p>
+                    <p className={list.sub}>
+                      {identity ? identity.identity_data?.email || "이메일 없음" : "연결되지 않음"}
+                    </p>
+                  </div>
+                  {!identity && (
+                    <Button
+                      variant="raised"
+                      isDisabled={busy}
+                      onPress={() => handleLink(provider)}
+                      aria-label={`${label} 연결`}
+                    >
+                      연결
+                    </Button>
+                  )}
+                  {identity && nextEmail && (
+                    <Button
+                      variant="raised"
+                      isDisabled={busy}
+                      onPress={() => handleUnlink(provider, identity, nextEmail)}
+                      aria-label={`${label} 연결 해제`}
+                    >
+                      해제
+                    </Button>
+                  )}
+                  {identity && !nextEmail && (
+                    <span className={styles.fixed}>
+                      {identities.data.length > 1
+                        ? "이메일 유지를 위해 필요"
+                        : "유일한 로그인 수단"}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
 
-      {identities.isPending && <p className="text-sm">불러오는 중…</p>}
-      {identities.isError && (
-        <div role="alert" className="flex items-center gap-3 text-sm">
-          <span>연결 상태를 불러오지 못했어요.</span>
-          <button
-            type="button"
-            onClick={() => identities.refetch()}
-            className="cursor-pointer underline"
-          >
-            다시 시도
-          </button>
+      <Section title="계정">
+        <p>{currentEmail}</p>
+        <div>
+          <SignOutButton />
         </div>
-      )}
-      {identities.data && (
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {PROVIDERS.map((provider) => {
-            const label = PROVIDER_LABELS[provider];
-            const identity = identities.data.find((item) => item.provider === provider);
-            const nextEmail = identity && emailAfterUnlink(identities.data, identity, currentEmail);
-            return (
-              <li key={provider} className="flex items-center justify-between gap-4 py-4">
-                <div>
-                  <p className="font-medium">{label}</p>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    {identity ? identity.identity_data?.email || "이메일 없음" : "연결되지 않음"}
-                  </p>
-                </div>
-                {!identity && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleLink(provider)}
-                    aria-label={`${label} 연결`}
-                    className="cursor-pointer text-sm underline disabled:cursor-default disabled:opacity-60"
-                  >
-                    연결
-                  </button>
-                )}
-                {identity && nextEmail && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleUnlink(provider, identity, nextEmail)}
-                    aria-label={`${label} 연결 해제`}
-                    className="cursor-pointer text-sm underline disabled:cursor-default disabled:opacity-60"
-                  >
-                    해제
-                  </button>
-                )}
-                {identity && !nextEmail && (
-                  <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                    {identities.data.length > 1 ? "이메일 유지를 위해 필요" : "유일한 로그인 수단"}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <Link to="/" className="self-start text-sm underline">
-        홈으로
-      </Link>
-    </PageShell>
+      </Section>
+    </Page>
   );
 }

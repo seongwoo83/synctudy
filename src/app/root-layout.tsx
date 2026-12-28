@@ -1,39 +1,122 @@
 import { useEffect } from "react";
-import { Outlet, useRevalidator } from "react-router";
-import { getSupabase } from "@/shared/api/supabase";
-import { PageShell } from "@/shared/ui/page-shell";
+import { Link, Outlet, ScrollRestoration, useRevalidator } from "react-router";
+import { hasVerifiedEmail } from "@/features/auth/guards";
+import { useSession } from "@/features/auth/use-session";
+import { queryClient } from "@/shared/api/query-client";
+import { getAuth } from "@/shared/api/supabase";
+import { useIsDark, useTheme } from "@/shared/lib/theme";
+import { whenIdle } from "@/shared/lib/when-idle";
+import { Button, ButtonLink } from "@/shared/ui/button";
+import { ConfirmHost } from "@/shared/ui/confirm";
+import { ErrorNotice, Loading } from "@/shared/ui/feedback";
+import { MoonIcon, SunIcon } from "@/shared/ui/icons";
+import { Page } from "@/shared/ui/page";
+import { preloadPages } from "./pages";
+import styles from "./root-layout.module.scss";
+
+/** 앱 아이콘(public/favicon.svg)의 무늬: 여러 노트가 하나로 모인다. */
+function Mark() {
+  return (
+    <svg viewBox="100 120 330 272" width="26" height="22" aria-hidden="true">
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="36"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M118 146H174C246 146 236 256 308 256" />
+        <path d="M118 256H308" />
+        <path d="M118 366H174C246 366 236 256 308 256" />
+      </g>
+      <circle cx="364" cy="256" r="52" fill="var(--accent)" />
+    </svg>
+  );
+}
+
+function ThemeButton() {
+  const isDark = useIsDark();
+  const setTheme = useTheme((state) => state.setTheme);
+  return (
+    <Button
+      variant="quiet"
+      iconOnly
+      aria-label={isDark ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기"}
+      onPress={() => setTheme(isDark ? "light" : "dark")}
+    >
+      {isDark ? <SunIcon /> : <MoonIcon />}
+    </Button>
+  );
+}
+
+function Header({ isMember }: { isMember: boolean }) {
+  return (
+    <header className={styles.header}>
+      <Link to="/" className={styles.logo}>
+        <Mark />
+        Synctudy
+      </Link>
+      <div className={styles.actions}>
+        {isMember && (
+          <ButtonLink to="/settings/accounts" variant="quiet">
+            설정
+          </ButtonLink>
+        )}
+        <ThemeButton />
+      </div>
+    </header>
+  );
+}
 
 export function RootLayout() {
   const { revalidate } = useRevalidator();
+  const session = useSession();
+  const isMember = Boolean(session && hasVerifiedEmail(session.user));
 
-  // 로그아웃하거나 세션이 만료되면(다른 탭 포함) 접근 권한을 다시 확인한다.
+  // 로그아웃하거나 세션이 만료되면(다른 탭 포함) 받아 둔 데이터를 지우고 접근 권한을 다시 확인한다.
   useEffect(() => {
-    const { data } = getSupabase().auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") void revalidate();
+    const { data } = getAuth().onAuthStateChange((event) => {
+      if (event !== "SIGNED_OUT") return;
+      queryClient.clear();
+      void revalidate();
     });
     return () => data.subscription.unsubscribe();
   }, [revalidate]);
 
-  return <Outlet />;
+  useEffect(() => {
+    if (isMember) whenIdle(preloadPages);
+  }, [isMember]);
+
+  return (
+    <>
+      <Header isMember={isMember} />
+      <Outlet />
+      <ConfirmHost />
+      <ScrollRestoration />
+    </>
+  );
 }
 
 export function RootFallback() {
-  return <PageShell title="불러오는 중…" />;
+  return (
+    <>
+      <Header isMember={false} />
+      <Page title="Synctudy">
+        <Loading />
+      </Page>
+    </>
+  );
 }
 
 export function RootError() {
   return (
-    <PageShell title="문제가 생겼어요">
-      <p role="alert" className="text-zinc-600 dark:text-zinc-400">
-        화면을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
-      </p>
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="cursor-pointer self-start text-sm underline"
-      >
-        새로고침
-      </button>
-    </PageShell>
+    <Page title="문제가 생겼어요">
+      <ErrorNotice>화면을 불러오지 못했어요. 새로고침해 주세요.</ErrorNotice>
+      <div>
+        <Button variant="primary" onPress={() => window.location.reload()}>
+          새로고침
+        </Button>
+      </div>
+    </Page>
   );
 }

@@ -1,0 +1,84 @@
+@use "../styles/mixins" as *;
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0 0 0.875rem;
+
+  &[data-focus-within] {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.input {
+  display: flex;
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment {
+  padding: 0.125rem;
+  border-radius: 0.25rem;
+  white-space: pre;
+
+  &:focus {
+    outline: none;
+    background: var(--accent);
+    color: var(--bg);
+  }
+}
+
+.popover {
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  // 같은 색의 대화상자 위에 뜨므로 바탕색 테두리로 층을 나눈다.
+  outline: 0.5rem solid var(--bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.heading {
+  font-size: 1rem;
+}
+
+.weekday {
+  height: 2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  @include hover {
+    background: var(--bg);
+  }
+
+  &[data-outside-month] {
+    display: none;
+  }
+
+  &[data-disabled] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &[data-selected] {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+}

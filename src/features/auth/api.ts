@@ -1,4 +1,4 @@
-import { getSupabase } from "@/shared/api/supabase";
+import { getAuth } from "@/shared/api/supabase";
 import { endLinkFlow } from "./link-flow";
 
 export type LoginProvider = "google" | "kakao";
@@ -7,7 +7,7 @@ export type LoginProvider = "google" | "kakao";
 export async function signInWithProvider(provider: LoginProvider): Promise<void> {
   // 중단된 계정 연결 기록이 남아 있으면 로그인을 연결로 오인하므로 지운다.
   endLinkFlow();
-  const { error } = await getSupabase().auth.signInWithOAuth({
+  const { error } = await getAuth().signInWithOAuth({
     provider,
     options: { redirectTo: `${window.location.origin}/auth/callback` },
   });
@@ -20,7 +20,7 @@ export async function signInWithProvider(provider: LoginProvider): Promise<void>
  * exchangeCodeForSession을 따로 호출하지 않는다. code는 한 번만 쓸 수 있다.
  */
 export async function completeSignIn(): Promise<void> {
-  const { auth } = getSupabase();
+  const auth = getAuth();
   const { error: callbackError } = await auth.initialize();
   if (callbackError) throw callbackError;
 
@@ -31,6 +31,6 @@ export async function completeSignIn(): Promise<void> {
 
 /** 현재 브라우저에서만 로그아웃한다. */
 export async function signOut(): Promise<void> {
-  const { error } = await getSupabase().auth.signOut({ scope: "local" });
+  const { error } = await getAuth().signOut({ scope: "local" });
   if (error) throw error;
 }

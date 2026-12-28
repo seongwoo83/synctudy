@@ -1,11 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
 import { SessionSection } from "@/features/sessions/session-section";
-import { getTeam, getTeamMembers, removeMember, type TeamMember } from "@/features/teams/api";
+import { membersQuery, removeMember, type TeamMember, teamQuery } from "@/features/teams/api";
 import { InviteSection } from "@/features/teams/invite-section";
-import { errorCode } from "@/shared/lib/error-code";
-import { PageShell } from "@/shared/ui/page-shell";
+import { Button, ButtonLink } from "@/shared/ui/button";
+import { confirm } from "@/shared/ui/confirm";
+import { ErrorNotice, Loading } from "@/shared/ui/feedback";
+import list from "@/shared/ui/list.module.scss";
+import { Page, Section } from "@/shared/ui/page";
+import styles from "./team.module.scss";
+
+const HOME = { to: "/", label: "내 팀" };
+
+function Avatar({ profiles: { avatar_url, display_name } }: TeamMember) {
+  if (!avatar_url) {
+    return (
+      <span aria-hidden="true" className={styles.avatar}>
+        {[...(display_name ?? "?")][0]}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={avatar_url}
+      alt=""
+      width={36}
+      height={36}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className={styles.avatar}
+    />
+  );
+}
 
 export function TeamPage() {
   const { teamId = "" } = useParams();
@@ -13,15 +41,12 @@ export function TeamPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const team = useQuery({ queryKey: ["teams", teamId], queryFn: () => getTeam(teamId) });
-  const members = useQuery({
-    queryKey: ["teams", teamId, "members"],
-    queryFn: () => getTeamMembers(teamId),
-    enabled: Boolean(team.data),
-  });
+  const team = useQuery(teamQuery(teamId));
+  const members = useQuery(membersQuery(teamId));
 
   const myId = session?.user.id;
-  const isOwner = members.data?.some(({ user_id, role }) => user_id === myId && role === "owner");
+  const isOwner =
+    members.data?.some(({ user_id, role }) => user_id === myId && role === "owner") ?? false;
 
   const remove = useMutation({
     mutationFn: (userId: string) => removeMember(teamId, userId),
@@ -31,102 +56,100 @@ export function TeamPage() {
     },
   });
 
-  function handleRemove({ user_id, profiles }: TeamMember) {
-    const message =
+  async function handleRemove({ user_id, profiles }: TeamMember) {
+    const confirmed = await confirm(
       user_id === myId
-        ? "팀에서 나갈까요? 다시 참여하려면 초대 링크가 필요해요."
-        : `${profiles.display_name ?? "이 멤버"}님을 내보낼까요? 지금 초대 링크도 무효가 됩니다.`;
-    if (window.confirm(message)) remove.mutate(user_id);
+        ? {
+            title: "팀에서 나갈까요?",
+            body: "다시 참여하려면 초대 링크가 필요해요.",
+            confirmLabel: "나가기",
+          }
+        : {
+            title: `${profiles.display_name ?? "이 멤버"}님을 내보낼까요?`,
+            body: "지금 쓰고 있는 초대 링크도 무효가 돼요.",
+            confirmLabel: "내보내기",
+          },
+    );
+    if (confirmed) remove.mutate(user_id);
   }
 
-  if (team.isPending) return <PageShell title="불러오는 중…" />;
-
   // 이미 불러온 내용이 있으면 새로고침에 실패해도 입력 중인 화면을 유지한다.
-  const loadError = [team, members].find((query) => query.isLoadingError)?.error;
-  if (loadError) {
+  const failed = [team, members].find((query) => query.isLoadingError);
+  if (failed) {
     return (
-      <PageShell title="팀을 불러오지 못했어요">
-        <p role="alert" className="text-sm">
-          잠시 후 다시 시도해 주세요. (오류 코드: {errorCode(loadError)})
-        </p>
-        <button
-          type="button"
-          onClick={() => queryClient.refetchQueries({ queryKey: ["teams", teamId] })}
-          className="cursor-pointer self-start text-sm underline"
+      <Page title="팀을 불러오지 못했어요" back={HOME}>
+        <ErrorNotice
+          error={failed.error}
+          onRetry={() => queryClient.refetchQueries({ queryKey: ["teams", teamId] })}
         >
-          다시 시도
-        </button>
-      </PageShell>
+          연결 상태를 확인하고 다시 시도해 주세요.
+        </ErrorNotice>
+      </Page>
+    );
+  }
+
+  if (team.isPending) {
+    return (
+      <Page title="팀" back={HOME} wide>
+        <Loading />
+      </Page>
     );
   }
 
   if (!team.data) {
     return (
-      <PageShell title="팀을 찾을 수 없어요">
-        <p className="text-zinc-600 dark:text-zinc-400">
-          주소가 잘못되었거나 참여하지 않은 팀이에요.
-        </p>
-        <Link to="/" className="self-start text-sm underline">
-          홈으로
-        </Link>
-      </PageShell>
+      <Page title="팀을 찾을 수 없어요">
+        <p>주소가 잘못되었거나 참여하지 않은 팀이에요.</p>
+        <div>
+          <ButtonLink to="/" variant="primary">
+            내 팀으로
+          </ButtonLink>
+        </div>
+      </Page>
     );
   }
 
   return (
-    <PageShell title={team.data.name}>
-      <SessionSection key={teamId} teamId={teamId} isOwner={isOwner ?? false} />
+    <Page title={team.data.name} back={HOME} wide>
+      <div className={styles.columns}>
+        <SessionSection key={teamId} teamId={teamId} isOwner={isOwner} />
 
-      <section>
-        <h2 className="font-semibold">멤버</h2>
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {members.data?.map((member) => {
-            const isMe = member.user_id === myId;
-            return (
-              <li key={member.user_id} className="flex items-center gap-3 py-3">
-                {member.profiles.avatar_url ? (
-                  <img
-                    src={member.profiles.avatar_url}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="size-8 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="size-8 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-                )}
-                <span className="min-w-0 flex-1 truncate">
-                  {member.profiles.display_name ?? "이름 없음"}
-                  {isMe && " (나)"}
-                </span>
-                {member.role === "owner" && (
-                  <span className="text-sm text-zinc-600 dark:text-zinc-400">운영자</span>
-                )}
-                {member.role !== "owner" && (isOwner || isMe) && (
-                  <button
-                    type="button"
-                    disabled={remove.isPending}
-                    onClick={() => handleRemove(member)}
-                    className="cursor-pointer text-sm underline disabled:cursor-default disabled:opacity-60"
-                  >
-                    {isMe ? "나가기" : "내보내기"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {remove.isError && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            처리하지 못했어요. 다시 시도해 주세요. (오류 코드: {errorCode(remove.error)})
-          </p>
-        )}
-      </section>
+        <div className={styles.side}>
+          <Section title={members.data ? `멤버 ${members.data.length}명` : "멤버"}>
+            {remove.isError && (
+              <ErrorNotice error={remove.error}>처리하지 못했어요. 다시 시도해 주세요.</ErrorNotice>
+            )}
+            <ul className={list.list}>
+              {members.data?.map((member) => {
+                const isMe = member.user_id === myId;
+                const name = member.profiles.display_name ?? "이름 없음";
+                return (
+                  <li key={member.user_id} className={`${list.row} ${styles.member}`}>
+                    <Avatar {...member} />
+                    <span className={list.main}>
+                      {name}
+                      {isMe && " (나)"}
+                    </span>
+                    {member.role === "owner" && <span className={styles.role}>운영자</span>}
+                    {member.role !== "owner" && (isOwner || isMe) && (
+                      <Button
+                        variant="raised"
+                        isDisabled={remove.isPending}
+                        aria-label={isMe ? "팀에서 나가기" : `${name} 내보내기`}
+                        onPress={() => handleRemove(member)}
+                      >
+                        {isMe ? "나가기" : "내보내기"}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
 
-      {isOwner && <InviteSection key={teamId} teamId={teamId} />}
-
-      <Link to="/" className="self-start text-sm underline">
-        홈으로
-      </Link>
-    </PageShell>
+          {isOwner && <InviteSection key={teamId} teamId={teamId} />}
+        </div>
+      </div>
+    </Page>
   );
 }

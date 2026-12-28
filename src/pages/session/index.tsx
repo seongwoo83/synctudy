@@ -1,90 +1,136 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Button } from "react-aria-components/Button";
+import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
+import { Heading } from "react-aria-components/Heading";
+import { useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
-import { getSession, getSubmissions } from "@/features/sessions/api";
+import { type Submission, sessionQuery, submissionsQuery } from "@/features/sessions/api";
 import { MySubmission } from "@/features/sessions/my-submission";
-import { getTeamMembers } from "@/features/teams/api";
+import { bodyLength } from "@/features/sessions/submission-body";
+import { membersQuery, type TeamMember, teamQuery } from "@/features/teams/api";
 import { formatDay } from "@/shared/lib/date";
-import { errorCode } from "@/shared/lib/error-code";
-import { Markdown } from "@/shared/ui/markdown";
-import { PageShell } from "@/shared/ui/page-shell";
+import { ButtonLink } from "@/shared/ui/button";
+import { ErrorNotice, Loading } from "@/shared/ui/feedback";
+import { CheckIcon, DownIcon } from "@/shared/ui/icons";
+import { Markdown } from "@/shared/ui/lazy-markdown";
+import list from "@/shared/ui/list.module.scss";
+import { Page, Section } from "@/shared/ui/page";
+import styles from "./session.module.scss";
+
+const nameOf = (member: TeamMember) => member.profiles.display_name ?? "이름 없음";
+
+function SubmissionStatus({
+  members,
+  authorIds,
+}: {
+  members: TeamMember[];
+  authorIds: Set<string>;
+}) {
+  const done = members.filter(({ user_id }) => authorIds.has(user_id));
+  const waiting = members.filter(({ user_id }) => !authorIds.has(user_id));
+  return (
+    <Section title={`제출 현황 ${done.length}/${members.length}`}>
+      <ul className={styles.status}>
+        {done.map((member) => (
+          <li key={member.user_id} className={styles.done}>
+            <CheckIcon />
+            {nameOf(member)} 제출
+          </li>
+        ))}
+        {waiting.map((member) => (
+          <li key={member.user_id}>{nameOf(member)} 대기</li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function OthersNote({ author, body }: { author: string; body: string }) {
+  return (
+    <Disclosure className={styles.note ?? ""}>
+      {({ isExpanded }) => (
+        <>
+          <Heading level={3}>
+            <Button slot="trigger" className={styles.trigger ?? ""}>
+              <span>{author}</span>
+              <span className={styles.length}>{bodyLength(body).toLocaleString()}자</span>
+              <DownIcon />
+            </Button>
+          </Heading>
+          {/* 펼칠 때만 변환해 팀원이 많아도 화면이 빨리 뜬다. */}
+          <DisclosurePanel>
+            {isExpanded && (
+              <div className={styles.content}>
+                <Markdown>{body}</Markdown>
+              </div>
+            )}
+          </DisclosurePanel>
+        </>
+      )}
+    </Disclosure>
+  );
+}
 
 export function SessionPage() {
   const { teamId = "", sessionId = "" } = useParams();
   const myId = useSession()?.user.id;
   const queryClient = useQueryClient();
-  const queryKey = ["teams", teamId, "sessions", sessionId];
 
-  const session = useQuery({ queryKey, queryFn: () => getSession(teamId, sessionId) });
-  const enabled = Boolean(session.data);
-  const members = useQuery({
-    queryKey: ["teams", teamId, "members"],
-    queryFn: () => getTeamMembers(teamId),
-    enabled,
-  });
-  const submissions = useQuery({
-    queryKey: [...queryKey, "submissions"],
-    queryFn: () => getSubmissions(sessionId),
-    enabled,
-  });
+  const team = useQuery(teamQuery(teamId));
+  const session = useQuery(sessionQuery(teamId, sessionId));
+  const members = useQuery(membersQuery(teamId));
+  const submissions = useQuery(submissionsQuery(teamId, sessionId));
+
+  const back = { to: `/teams/${teamId}`, label: team.data?.name ?? "팀으로" };
 
   // 이미 불러온 내용이 있으면 새로고침에 실패해도 작성 중인 화면을 유지한다.
   const failed = [session, members, submissions].find((query) => query.isLoadingError);
-  if (failed?.error) {
+  if (failed) {
     return (
-      <PageShell title="회차를 불러오지 못했어요">
-        <p role="alert" className="text-sm">
-          잠시 후 다시 시도해 주세요. (오류 코드: {errorCode(failed.error)})
-        </p>
-        <button
-          type="button"
-          onClick={() => queryClient.refetchQueries({ queryKey: ["teams", teamId] })}
-          className="cursor-pointer self-start text-sm underline"
+      <Page title="회차를 불러오지 못했어요" back={back}>
+        <ErrorNotice
+          error={failed.error}
+          onRetry={() => queryClient.refetchQueries({ queryKey: ["teams", teamId] })}
         >
-          다시 시도
-        </button>
-      </PageShell>
+          연결 상태를 확인하고 다시 시도해 주세요.
+        </ErrorNotice>
+      </Page>
     );
   }
 
   if (session.data === null) {
     return (
-      <PageShell title="회차를 찾을 수 없어요">
-        <p className="text-zinc-600 dark:text-zinc-400">
-          주소가 잘못되었거나 참여하지 않은 팀의 회차예요.
-        </p>
-        <Link to="/" className="self-start text-sm underline">
-          홈으로
-        </Link>
-      </PageShell>
+      <Page title="회차를 찾을 수 없어요">
+        <p>주소가 잘못되었거나 참여하지 않은 팀의 회차예요.</p>
+        <div>
+          <ButtonLink to="/" variant="primary">
+            내 팀으로
+          </ButtonLink>
+        </div>
+      </Page>
     );
   }
 
   if (!session.data || !members.data || !submissions.data || !myId) {
-    return <PageShell title="불러오는 중…" />;
+    return (
+      <Page title={session.data?.title ?? "회차"} back={back}>
+        <Loading />
+      </Page>
+    );
   }
 
-  const names = new Map(members.data.map((m) => [m.user_id, m.profiles.display_name]));
+  const membersById = new Map(members.data.map((member) => [member.user_id, member]));
   const authorIds = new Set(submissions.data.map(({ author_id }) => author_id));
-  const missing = members.data.filter(({ user_id }) => !authorIds.has(user_id));
   const others = submissions.data.filter(({ author_id }) => author_id !== myId);
 
-  return (
-    <PageShell title={session.data.title}>
-      <p className="text-zinc-600 dark:text-zinc-400">{formatDay(session.data.held_on)}</p>
+  function authorName({ author_id }: Submission): string {
+    const member = membersById.get(author_id);
+    return member ? nameOf(member) : "팀을 나간 멤버";
+  }
 
-      <section className="flex flex-col gap-1">
-        <h2 className="font-semibold">제출 현황</h2>
-        <p className="text-sm">
-          멤버 {members.data.length}명 중 {members.data.length - missing.length}명이 제출했어요.
-        </p>
-        {missing.length > 0 && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            아직 내지 않은 사람:{" "}
-            {missing.map((m) => m.profiles.display_name ?? "이름 없음").join(", ")}
-          </p>
-        )}
-      </section>
+  return (
+    <Page title={session.data.title} back={back} meta={<p>{formatDay(session.data.held_on)}</p>}>
+      <SubmissionStatus members={members.data} authorIds={authorIds} />
 
       <MySubmission
         key={sessionId}
@@ -93,26 +139,14 @@ export function SessionPage() {
         submission={submissions.data.find(({ author_id }) => author_id === myId)}
       />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">팀원의 정리</h2>
-        {others.length === 0 && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">아직 올라온 정리가 없어요.</p>
-        )}
-        {others.map(({ id, author_id, body }) => (
-          <details key={id} className="rounded-lg border border-zinc-200 dark:border-zinc-800">
-            <summary className="cursor-pointer p-4 font-medium">
-              {names.has(author_id) ? (names.get(author_id) ?? "이름 없음") : "팀을 나간 멤버"}
-            </summary>
-            <div className="px-4 pb-4">
-              <Markdown>{body}</Markdown>
-            </div>
-          </details>
-        ))}
-      </section>
-
-      <Link to={`/teams/${teamId}`} className="self-start text-sm underline">
-        팀으로
-      </Link>
-    </PageShell>
+      <Section title="팀원의 정리">
+        {others.length === 0 && <p className={list.empty}>아직 올라온 정리가 없어요.</p>}
+        <div className={styles.notes}>
+          {others.map((item) => (
+            <OthersNote key={item.id} author={authorName(item)} body={item.body} />
+          ))}
+        </div>
+      </Section>
+    </Page>
   );
 }

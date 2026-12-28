@@ -1,16 +1,42 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type LoaderFunctionArgs } from "react-router";
 import { guestLoader, memberLoader, onboardingLoader } from "@/features/auth/guards";
+import { sessionQuery, sessionsQuery, submissionsQuery } from "@/features/sessions/api";
+import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { inviteLoader } from "@/features/teams/invite-loader";
-import { AuthCallbackPage } from "@/pages/auth-callback";
-import { HomePage } from "@/pages/home";
-import { InvitePage } from "@/pages/invite";
-import { LoginPage } from "@/pages/login";
-import { NotFoundPage } from "@/pages/not-found";
-import { OnboardingPage } from "@/pages/onboarding";
-import { SessionPage } from "@/pages/session";
-import { AccountsSettingsPage } from "@/pages/settings-accounts";
-import { TeamPage } from "@/pages/team";
+import { queryClient } from "@/shared/api/query-client";
+import { loadMarkdown } from "@/shared/ui/lazy-markdown";
+import { pages } from "./pages";
 import { RootError, RootFallback, RootLayout } from "./root-layout";
+
+/**
+ * 접근 권한을 확인한 뒤 화면 코드와 데이터를 동시에 받기 시작한다.
+ * 데이터를 기다리지는 않으므로 화면이 먼저 뜬다. 실패는 각 화면의 useQuery가 처리한다.
+ */
+function memberPage(prefetch: (params: Record<string, string>) => void) {
+  return async ({ params }: LoaderFunctionArgs) => {
+    const redirected = await memberLoader();
+    if (!redirected) prefetch(params as Record<string, string>);
+    return redirected;
+  };
+}
+
+const homeLoader = memberPage(() => {
+  void queryClient.prefetchQuery(teamsQuery);
+});
+
+const teamLoader = memberPage(({ teamId = "" }) => {
+  void queryClient.prefetchQuery(teamQuery(teamId));
+  void queryClient.prefetchQuery(membersQuery(teamId));
+  void queryClient.prefetchQuery(sessionsQuery(teamId));
+});
+
+const sessionLoader = memberPage(({ teamId = "", sessionId = "" }) => {
+  void loadMarkdown().catch(() => {});
+  void queryClient.prefetchQuery(teamQuery(teamId));
+  void queryClient.prefetchQuery(membersQuery(teamId));
+  void queryClient.prefetchQuery(sessionQuery(teamId, sessionId));
+  void queryClient.prefetchQuery(submissionsQuery(teamId, sessionId));
+});
 
 export const router = createBrowserRouter([
   {
@@ -18,20 +44,15 @@ export const router = createBrowserRouter([
     HydrateFallback: RootFallback,
     ErrorBoundary: RootError,
     children: [
-      {
-        loader: memberLoader,
-        children: [
-          { path: "/", Component: HomePage },
-          { path: "/teams/:teamId", Component: TeamPage },
-          { path: "/teams/:teamId/sessions/:sessionId", Component: SessionPage },
-          { path: "/settings/accounts", Component: AccountsSettingsPage },
-        ],
-      },
-      { path: "/invite", loader: inviteLoader, Component: InvitePage },
-      { path: "/onboarding", loader: onboardingLoader, Component: OnboardingPage },
-      { path: "/login", loader: guestLoader, Component: LoginPage },
-      { path: "/auth/callback", Component: AuthCallbackPage },
-      { path: "*", Component: NotFoundPage },
+      { path: "/", loader: homeLoader, lazy: pages.home },
+      { path: "/teams/:teamId", loader: teamLoader, lazy: pages.team },
+      { path: "/teams/:teamId/sessions/:sessionId", loader: sessionLoader, lazy: pages.session },
+      { path: "/settings/accounts", loader: memberLoader, lazy: pages.settings },
+      { path: "/invite", loader: inviteLoader, lazy: pages.invite },
+      { path: "/onboarding", loader: onboardingLoader, lazy: pages.onboarding },
+      { path: "/login", loader: guestLoader, lazy: pages.login },
+      { path: "/auth/callback", lazy: pages.authCallback },
+      { path: "*", lazy: pages.notFound },
     ],
   },
 ]);

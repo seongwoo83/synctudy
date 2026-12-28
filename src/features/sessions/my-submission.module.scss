@@ -1,0 +1,66 @@
+.body {
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.textarea {
+  // display를 지정하면 미리보기 중에 hidden 속성이 듣지 않는다.
+  min-height: 20rem;
+  // 지원하는 브라우저에서는 쓰는 만큼 늘어난다.
+  field-sizing: content;
+  max-height: 70svh;
+  padding: 1rem 1.25rem;
+  line-height: 1.75;
+  resize: vertical;
+}
+
+.preview {
+  min-height: 20rem;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.over {
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  > p {
+    font-weight: 600;
+  }
+
+  > div {
+    max-height: 16rem;
+    overflow-y: auto;
+  }
+}

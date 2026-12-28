@@ -1,0 +1,12 @@
+@use "../../shared/styles/mixins" as *;
+
+.button {
+  width: 100%;
+  min-height: 3.25rem;
+}
+
+// 카카오 로그인 버튼은 브랜드 가이드가 정한 색을 쓴다. 4색 규칙의 유일한 예외다.
+.kakao {
+  background: #fee500;
+  color: #191919;
+}

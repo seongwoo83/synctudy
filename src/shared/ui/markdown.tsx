@@ -3,6 +3,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { isDeeplyNested, remarkLimitComplexity } from "@/shared/lib/markdown-limits";
+import "./markdown.scss";
 
 const InsideLink = createContext(false);
 
@@ -31,7 +32,7 @@ const components: Components = {
   },
   // 넓은 표는 화면을 밀어내지 않고 표 안에서 스크롤한다.
   table: ({ node: _node, ...props }) => (
-    <div className="overflow-x-auto">
+    <div className="table">
       <table {...props} />
     </div>
   ),
@@ -40,10 +41,8 @@ const components: Components = {
 function SourceText({ source }: { source: string }) {
   return (
     <>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        서식으로 바꾸기에는 구조가 너무 복잡해 원문을 보여드려요.
-      </p>
-      <p className="whitespace-pre-wrap">{source}</p>
+      <p className="notice">서식으로 바꾸기에는 구조가 너무 복잡해 원문을 보여드려요.</p>
+      <p className="source">{source}</p>
     </>
   );
 }
@@ -62,7 +61,7 @@ class SourceFallback extends Component<{ source: string; children: ReactNode }> 
 }
 
 /**
- * 사용자가 쓴 마크다운을 서식으로 보여준다. 모양은 index.css의 .markdown에서 정한다.
+ * 사용자가 쓴 마크다운을 서식으로 보여준다. 모양은 markdown.scss에서 정한다.
  * 글에 섞인 HTML은 실행하지 않고 글자로 보여주며, javascript: 같은 주소는 제거된다(react-markdown 기본 동작).
  */
 export const Markdown = memo(function Markdown({ children }: { children: string }) {

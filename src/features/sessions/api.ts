@@ -1,5 +1,6 @@
-import { z } from "zod";
-import { getSupabase } from "@/shared/api/supabase";
+import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod/mini";
+import { getDb } from "@/shared/api/supabase";
 
 const sessionSchema = z.object({ id: z.string(), title: z.string(), held_on: z.string() });
 
@@ -15,9 +16,12 @@ const submissionColumns = "id, author_id, body, updated_at";
 export type StudySession = z.infer<typeof sessionSchema>;
 export type Submission = z.infer<typeof submissionSchema>;
 
+const isId = (value: string) => z.guid().safeParse(value).success;
+
 /** 최근 회차부터 */
 export async function getSessions(teamId: string): Promise<StudySession[]> {
-  const { data, error } = await getSupabase()
+  if (!isId(teamId)) return [];
+  const { data, error } = await getDb()
     .from("study_sessions")
     .select("id, title, held_on")
     .eq("workspace_id", teamId)
@@ -29,15 +33,15 @@ export async function getSessions(teamId: string): Promise<StudySession[]> {
 
 /** 없는 회차이거나 멤버가 아니면 null */
 export async function getSession(teamId: string, sessionId: string): Promise<StudySession | null> {
-  if (!z.array(z.guid()).safeParse([teamId, sessionId]).success) return null;
-  const { data, error } = await getSupabase()
+  if (!isId(teamId) || !isId(sessionId)) return null;
+  const { data, error } = await getDb()
     .from("study_sessions")
     .select("id, title, held_on")
     .eq("workspace_id", teamId)
     .eq("id", sessionId)
     .maybeSingle();
   if (error) throw error;
-  return sessionSchema.nullable().parse(data);
+  return z.nullable(sessionSchema).parse(data);
 }
 
 /** @returns 새 회차의 id */
@@ -45,7 +49,7 @@ export async function createSession(
   teamId: string,
   { title, heldOn }: { title: string; heldOn: string },
 ): Promise<string> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from("study_sessions")
     .insert({ workspace_id: teamId, title, held_on: heldOn })
     .select("id")
@@ -55,7 +59,8 @@ export async function createSession(
 }
 
 export async function getSubmissions(sessionId: string): Promise<Submission[]> {
-  const { data, error } = await getSupabase()
+  if (!isId(sessionId)) return [];
+  const { data, error } = await getDb()
     .from("submissions")
     .select(submissionColumns)
     .eq("session_id", sessionId)
@@ -70,7 +75,7 @@ export async function createSubmission(
   sessionId: string,
   body: string,
 ): Promise<Submission> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from("submissions")
     .insert({ workspace_id: teamId, session_id: sessionId, body })
     .select(submissionColumns)
@@ -84,7 +89,7 @@ export async function updateSubmission(
   { id, updated_at }: Pick<Submission, "id" | "updated_at">,
   body: string,
 ): Promise<Submission> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from("submissions")
     .update({ body })
     .eq("id", id)
@@ -97,10 +102,28 @@ export async function updateSubmission(
 }
 
 export async function deleteSubmission(id: string): Promise<void> {
-  const { error, count } = await getSupabase()
+  const { error, count } = await getDb()
     .from("submissions")
     .delete({ count: "exact" })
     .eq("id", id);
   if (error) throw error;
   if (count === 0) throw new Error("삭제된 정리가 없습니다.");
 }
+
+export const sessionsQuery = (teamId: string) =>
+  queryOptions({
+    queryKey: ["teams", teamId, "sessions"],
+    queryFn: () => getSessions(teamId),
+  });
+
+export const sessionQuery = (teamId: string, sessionId: string) =>
+  queryOptions({
+    queryKey: ["teams", teamId, "sessions", sessionId],
+    queryFn: () => getSession(teamId, sessionId),
+  });
+
+export const submissionsQuery = (teamId: string, sessionId: string) =>
+  queryOptions({
+    queryKey: ["teams", teamId, "sessions", sessionId, "submissions"],
+    queryFn: () => getSubmissions(sessionId),
+  });

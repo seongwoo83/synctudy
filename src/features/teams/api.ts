@@ -1,12 +1,13 @@
-import { z } from "zod";
-import { getSupabase } from "@/shared/api/supabase";
+import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod/mini";
+import { getDb } from "@/shared/api/supabase";
 
 const teamSchema = z.object({ id: z.string(), name: z.string() });
 
 const memberSchema = z.object({
   user_id: z.string(),
   role: z.enum(["owner", "member"]),
-  profiles: z.object({ display_name: z.string().nullable(), avatar_url: z.string().nullable() }),
+  profiles: z.object({ display_name: z.nullable(z.string()), avatar_url: z.nullable(z.string()) }),
 });
 
 const invitationSchema = z.object({ token: z.string(), expires_at: z.string() });
@@ -21,30 +22,30 @@ export type Team = z.infer<typeof teamSchema>;
 export type TeamMember = z.infer<typeof memberSchema>;
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
+const isId = (value: string) => z.guid().safeParse(value).success;
+
 /** RLS가 내가 속한 팀만 돌려준다. */
 export async function getTeams(): Promise<Team[]> {
-  const { data, error } = await getSupabase()
-    .from("workspaces")
-    .select("id, name")
-    .order("created_at");
+  const { data, error } = await getDb().from("workspaces").select("id, name").order("created_at");
   if (error) throw error;
   return z.array(teamSchema).parse(data);
 }
 
 /** 없는 팀이거나 멤버가 아니면 null */
 export async function getTeam(teamId: string): Promise<Team | null> {
-  if (!z.guid().safeParse(teamId).success) return null;
-  const { data, error } = await getSupabase()
+  if (!isId(teamId)) return null;
+  const { data, error } = await getDb()
     .from("workspaces")
     .select("id, name")
     .eq("id", teamId)
     .maybeSingle();
   if (error) throw error;
-  return teamSchema.nullable().parse(data);
+  return z.nullable(teamSchema).parse(data);
 }
 
 export async function getTeamMembers(teamId: string): Promise<TeamMember[]> {
-  const { data, error } = await getSupabase()
+  if (!isId(teamId)) return [];
+  const { data, error } = await getDb()
     .from("workspace_members")
     .select("user_id, role, profiles(display_name, avatar_url)")
     .eq("workspace_id", teamId)
@@ -55,14 +56,14 @@ export async function getTeamMembers(teamId: string): Promise<TeamMember[]> {
 
 /** @returns 새 팀의 id */
 export async function createTeam(name: string): Promise<string> {
-  const { data, error } = await getSupabase().rpc("create_workspace", { p_name: name });
+  const { data, error } = await getDb().rpc("create_workspace", { p_name: name });
   if (error) throw error;
   return z.string().parse(data);
 }
 
 /** 멤버를 내보내거나 스스로 나간다. */
 export async function removeMember(teamId: string, userId: string): Promise<void> {
-  const { error, count } = await getSupabase()
+  const { error, count } = await getDb()
     .from("workspace_members")
     .delete({ count: "exact" })
     .eq("workspace_id", teamId)
@@ -74,7 +75,7 @@ export async function removeMember(teamId: string, userId: string): Promise<void
 
 /** 새 초대 링크를 만든다. 이전 링크는 무효가 된다. 링크는 이때만 볼 수 있다. */
 export async function issueInvitation(teamId: string): Promise<{ url: string; expiresAt: string }> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .rpc("issue_invitation", { p_workspace_id: teamId })
     .single();
   if (error) throw error;
@@ -85,27 +86,33 @@ export async function issueInvitation(teamId: string): Promise<{ url: string; ex
 
 /** 현재 초대 링크의 만료 시각. 발급한 링크가 없으면 null (운영자만 조회 가능) */
 export async function getInvitationExpiry(teamId: string): Promise<string | null> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from("invitations")
     .select("expires_at")
     .eq("workspace_id", teamId)
     .maybeSingle();
   if (error) throw error;
-  return z.object({ expires_at: z.string() }).nullable().parse(data)?.expires_at ?? null;
+  return z.nullable(z.object({ expires_at: z.string() })).parse(data)?.expires_at ?? null;
 }
 
 /** 만료되었거나 없는 초대면 null */
 export async function previewInvitation(token: string): Promise<InvitationPreview | null> {
-  const { data, error } = await getSupabase()
-    .rpc("preview_invitation", { p_token: token })
-    .maybeSingle();
+  const { data, error } = await getDb().rpc("preview_invitation", { p_token: token }).maybeSingle();
   if (error) throw error;
-  return invitationPreviewSchema.nullable().parse(data);
+  return z.nullable(invitationPreviewSchema).parse(data);
 }
 
 /** @returns 참여한 팀의 id */
 export async function acceptInvitation(token: string): Promise<string> {
-  const { data, error } = await getSupabase().rpc("accept_invitation", { p_token: token });
+  const { data, error } = await getDb().rpc("accept_invitation", { p_token: token });
   if (error) throw error;
   return z.string().parse(data);
 }
+
+export const teamsQuery = queryOptions({ queryKey: ["teams"], queryFn: getTeams });
+
+export const teamQuery = (teamId: string) =>
+  queryOptions({ queryKey: ["teams", teamId], queryFn: () => getTeam(teamId) });
+
+export const membersQuery = (teamId: string) =>
+  queryOptions({ queryKey: ["teams", teamId, "members"], queryFn: () => getTeamMembers(teamId) });

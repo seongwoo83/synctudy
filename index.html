@@ -3,8 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="각자 정리한 스터디 노트를 한곳에 모으는 서비스" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)" />
     <title>Synctudy</title>
+    <script>
+      // 첫 화면이 다른 모드로 번쩍이지 않도록 그리기 전에 적용한다. (shared/lib/theme.ts와 같은 키)
+      try {
+        const theme = localStorage.getItem("synctudy:theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <!-- 화면 문구 대부분이 들어 있는 폰트 조각. CSS를 해석하기 전에 받기 시작한다. -->
+    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.90.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.88.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.87.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
   </head>
   <body>
     <div id="root"></div>

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { acceptInvitation, previewInvitation } from "@/features/teams/api";
 import { clearPendingInvite, getPendingInvite, tokenFromHash } from "@/features/teams/invite-flow";
-import { errorCode } from "@/shared/lib/error-code";
-import { PageShell } from "@/shared/ui/page-shell";
+import { Button, ButtonLink } from "@/shared/ui/button";
+import { ErrorNotice, Loading } from "@/shared/ui/feedback";
+import { Page } from "@/shared/ui/page";
+import login from "../login/login.module.scss";
 
 export function InvitePage() {
   const { hash } = useLocation();
@@ -26,77 +28,65 @@ export function InvitePage() {
     onError: () => preview.refetch(),
   });
 
-  if (preview.isPending) return <PageShell title="초대를 확인하는 중…" />;
+  if (preview.isPending) {
+    return (
+      <Page title="초대">
+        <Loading>초대를 확인하는 중…</Loading>
+      </Page>
+    );
+  }
 
   if (preview.isError) {
     return (
-      <PageShell title="초대를 확인하지 못했어요">
-        <p role="alert" className="text-sm">
-          잠시 후 다시 시도해 주세요. (오류 코드: {errorCode(preview.error)})
-        </p>
-        <button
-          type="button"
-          onClick={() => preview.refetch()}
-          className="cursor-pointer self-start text-sm underline"
-        >
-          다시 시도
-        </button>
-      </PageShell>
+      <Page title="초대를 확인하지 못했어요">
+        <ErrorNotice error={preview.error} onRetry={() => preview.refetch()}>
+          연결 상태를 확인하고 다시 시도해 주세요.
+        </ErrorNotice>
+      </Page>
     );
   }
 
   if (!preview.data || !token) {
     return (
-      <PageShell title="사용할 수 없는 초대 링크예요">
-        <p className="text-zinc-600 dark:text-zinc-400">
-          만료되었거나 새 링크로 바뀌었을 수 있어요. 팀 운영자에게 새 링크를 요청해 주세요.
-        </p>
-        <Link to="/" onClick={clearPendingInvite} className="self-start text-sm underline">
-          홈으로
-        </Link>
-      </PageShell>
+      <Page title="사용할 수 없는 초대 링크예요">
+        <p>만료되었거나 새 링크로 바뀌었을 수 있어요. 팀 운영자에게 새 링크를 요청해 주세요.</p>
+        <div>
+          <ButtonLink to="/" variant="primary" onClick={clearPendingInvite}>
+            내 팀으로
+          </ButtonLink>
+        </div>
+      </Page>
     );
   }
 
   const { workspace_id, workspace_name, is_member } = preview.data;
   if (is_member) {
     return (
-      <PageShell title={workspace_name}>
-        <p className="text-zinc-600 dark:text-zinc-400">이미 참여 중인 팀이에요.</p>
-        <Link
-          to={`/teams/${workspace_id}`}
-          onClick={clearPendingInvite}
-          className="self-start text-sm underline"
-        >
-          팀으로 이동
-        </Link>
-      </PageShell>
+      <Page title={workspace_name}>
+        <p>이미 참여 중인 팀이에요.</p>
+        <div>
+          <ButtonLink to={`/teams/${workspace_id}`} variant="primary" onClick={clearPendingInvite}>
+            팀으로 이동
+          </ButtonLink>
+        </div>
+      </Page>
     );
   }
 
   return (
-    <PageShell title={`${workspace_name} 팀에 초대받았어요`}>
-      <p className="text-zinc-600 dark:text-zinc-400">
-        참여하면 팀원에게 내 이름과 프로필 사진이 보여요. 이메일은 보이지 않습니다.
-      </p>
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          disabled={accept.isPending}
-          onClick={() => accept.mutate(token)}
-          className="h-12 cursor-pointer rounded-xl bg-zinc-900 px-5 font-medium text-white disabled:cursor-default disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
+    <Page title={`${workspace_name} 팀에 초대받았어요`}>
+      <p>참여하면 팀원에게 내 이름과 프로필 사진이 보여요. 이메일은 보이지 않아요.</p>
+      <div className={login.buttons}>
+        <Button variant="primary" isPending={accept.isPending} onPress={() => accept.mutate(token)}>
           {accept.isPending ? "참여하는 중…" : "참여하기"}
-        </button>
-        <Link to="/" onClick={clearPendingInvite} className="text-sm underline">
+        </Button>
+        <ButtonLink to="/" onClick={clearPendingInvite}>
           참여하지 않기
-        </Link>
+        </ButtonLink>
+        {accept.isError && (
+          <ErrorNotice error={accept.error}>참여하지 못했어요. 다시 시도해 주세요.</ErrorNotice>
+        )}
       </div>
-      {accept.isError && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          참여하지 못했어요. 다시 시도해 주세요. (오류 코드: {errorCode(accept.error)})
-        </p>
-      )}
-    </PageShell>
+    </Page>
   );
 }
