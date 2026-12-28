@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { SessionSection } from "@/features/sessions/session-section";
 import { getTeam, getTeamMembers, removeMember, type TeamMember } from "@/features/teams/api";
 import { InviteSection } from "@/features/teams/invite-section";
 import { errorCode } from "@/shared/lib/error-code";
@@ -73,6 +74,8 @@ export function TeamPage() {
 
   return (
     <PageShell title={team.data.name}>
+      <SessionSection key={teamId} teamId={teamId} isOwner={isOwner ?? false} />
+
       <section>
         <h2 className="font-semibold">멤버</h2>
         <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">

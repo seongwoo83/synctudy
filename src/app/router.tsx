@@ -7,6 +7,7 @@ import { InvitePage } from "@/pages/invite";
 import { LoginPage } from "@/pages/login";
 import { NotFoundPage } from "@/pages/not-found";
 import { OnboardingPage } from "@/pages/onboarding";
+import { SessionPage } from "@/pages/session";
 import { AccountsSettingsPage } from "@/pages/settings-accounts";
 import { TeamPage } from "@/pages/team";
 import { RootError, RootFallback, RootLayout } from "./root-layout";
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/", Component: HomePage },
           { path: "/teams/:teamId", Component: TeamPage },
+          { path: "/teams/:teamId/sessions/:sessionId", Component: SessionPage },
           { path: "/settings/accounts", Component: AccountsSettingsPage },
         ],
       },
