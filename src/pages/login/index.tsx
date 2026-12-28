@@ -1,6 +1,69 @@
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router";
+import { type LoginProvider, signInWithProvider } from "@/features/auth/api";
+import { useSession } from "@/features/auth/use-session";
 import { PageShell } from "@/shared/ui/page-shell";
 
-// TODO(auth): Google·카카오 로그인 버튼 (supabase.auth.signInWithOAuth)
+const PROVIDERS: { id: LoginProvider; label: string; className: string }[] = [
+  {
+    id: "google",
+    label: "Google로 로그인",
+    className: "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50",
+  },
+  {
+    id: "kakao",
+    label: "카카오 로그인",
+    className: "bg-[#FEE500] text-black/85 hover:brightness-95",
+  },
+];
+
 export function LoginPage() {
-  return <PageShell title="로그인" />;
+  const session = useSession();
+  const [pending, setPending] = useState<LoginProvider | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // 로그인 화면에서 뒤로 가기로 돌아오면(bfcache) 버튼을 다시 누를 수 있게 한다.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(null);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  if (session) return <Navigate to="/" replace />;
+
+  async function handleSignIn(provider: LoginProvider) {
+    setPending(provider);
+    setFailed(false);
+    try {
+      await signInWithProvider(provider);
+    } catch {
+      setPending(null);
+      setFailed(true);
+    }
+  }
+
+  return (
+    <PageShell title="로그인">
+      <div className="flex max-w-sm flex-col gap-3">
+        {PROVIDERS.map(({ id, label, className }) => (
+          <button
+            key={id}
+            type="button"
+            disabled={pending !== null}
+            onClick={() => handleSignIn(id)}
+            className={`h-12 cursor-pointer rounded-xl px-4 font-medium disabled:cursor-default disabled:opacity-60 ${className}`}
+          >
+            {pending === id ? "이동 중…" : label}
+          </button>
+        ))}
+        {failed && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.
+          </p>
+        )}
+      </div>
+    </PageShell>
+  );
 }

@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Synctudy</title><rect width="32" height="32" rx="8" fill="#18181b"/><path d="M9 11h9M9 16h14M9 21h7" stroke="#fafafa" stroke-width="2.5" stroke-linecap="round"/><circle cx="23" cy="21" r="3" fill="#a78bfa"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Synctudy</title>
+  <rect width="512" height="512" rx="128" fill="#18181b"/>
+  <g fill="none" stroke="#fafafa" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M114 146H174C246 146 236 256 308 256"/>
+    <path d="M114 256H308"/>
+    <path d="M114 366H174C246 366 236 256 308 256"/>
+  </g>
+  <circle cx="364" cy="256" r="52" fill="#a78bfa"/>
+</svg>
