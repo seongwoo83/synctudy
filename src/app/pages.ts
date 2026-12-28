@@ -5,6 +5,7 @@ import { loadMarkdown } from "@/shared/ui/lazy-markdown";
 export const pages = {
   team: async () => ({ Component: (await import("@/pages/team")).TeamPage }),
   session: async () => ({ Component: (await import("@/pages/session")).SessionPage }),
+  report: async () => ({ Component: (await import("@/pages/report")).ReportPage }),
   settings: async () => ({
     Component: (await import("@/pages/settings-accounts")).AccountsSettingsPage,
   }),
@@ -21,6 +22,7 @@ export function preloadPages(): void {
   const jobs = [
     pages.team,
     pages.session,
+    pages.report,
     loadMarkdown,
     loadConfirmDialog,
     () => import("@/pages/home/create-team-dialog"),

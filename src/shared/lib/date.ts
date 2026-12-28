@@ -4,3 +4,15 @@ const dayFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long" });
 export function formatDay(day: string): string {
   return dayFormat.format(new Date(`${day}T00:00`));
 }
+
+const timeFormat = new Intl.DateTimeFormat("ko-KR", {
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** "12월 28일 오후 8:10" */
+export function formatTime(time: string): string {
+  return timeFormat.format(new Date(time));
+}

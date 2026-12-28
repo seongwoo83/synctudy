@@ -1,6 +1,8 @@
 import optimizeLocales from "@react-aria/optimize-locales-plugin";
 import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+import { workflow } from "workflow/vite";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -8,6 +10,9 @@ export default defineConfig({
     react(),
     // React Aria에 포함된 30여 개 언어 중 한국어 문구만 번들에 넣는다.
     { ...optimizeLocales.vite({ locales: ["ko-KR"] }), enforce: "pre" },
+    // server/의 API와 백그라운드 작업. 화면(SPA)과 함께 빌드되고 배포된다.
+    nitro(),
+    workflow(),
   ],
   build: {
     rolldownOptions: {
@@ -24,6 +29,7 @@ export default defineConfig({
       },
     },
   },
+  nitro: { serverDir: "./server" },
   resolve: {
     // tsconfig.app.json의 paths(@/*)를 그대로 사용한다.
     tsconfigPaths: true,

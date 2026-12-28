@@ -16,10 +16,12 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@internationalized/date": "^3.12.4",
     "@supabase/auth-js": "2.120.0",
     "@supabase/postgrest-js": "2.120.0",
     "@tanstack/react-query": "^5.108.7",
+    "nitro": "^3.0.26122300",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
@@ -28,6 +30,7 @@
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "wanted-sans": "^1.0.3",
+    "workflow": "^5.13.2",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
