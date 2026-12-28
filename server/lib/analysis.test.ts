@@ -22,7 +22,7 @@ describe("verifyAnalysis", () => {
       concepts: [{ name: "공유", mentions: [mention("P1-1", "스레드는 힙을 공유한다.")] }],
     });
     expect(report?.concepts[0]?.mentions).toEqual([
-      { author: "user-a", quote: "스레드는 힙을 공유한다.", unsure: false },
+      { author: "user-a", quote: "스레드는 **힙**을 공유한다.", unsure: false },
     ]);
   });
 
@@ -46,6 +46,27 @@ describe("verifyAnalysis", () => {
       "user-b",
       "user-a",
     ]);
+  });
+
+  it("일부만 인용해도 원문 문장 전체를 넣는다", () => {
+    const report = verify({
+      concepts: [{ name: "공유", mentions: [mention("P2-1", "메모리를 공유")] }],
+    });
+    expect(report?.concepts[0]?.mentions[0]?.quote).toBe("스레드는 메모리를 공유하지 않는다.");
+  });
+
+  it("나뉜 개념과 반복된 인용, 질문을 합친다", () => {
+    const first = mention("P1-1", "힙을 공유한다");
+    const report = verify({
+      concepts: [
+        { name: "공유", mentions: [first, mention("P1-1", "공유한다")] },
+        { name: "공유 ", mentions: [first, mention("P2-1", "공유하지 않는다")] },
+      ],
+      questions: ["왜?", "왜?"],
+    });
+    expect(report?.concepts).toHaveLength(1);
+    expect(report?.concepts[0]?.mentions).toHaveLength(2);
+    expect(report?.questions).toEqual(["왜?"]);
   });
 
   it("양쪽 인용이 모두 확인된 차이만 남긴다", () => {

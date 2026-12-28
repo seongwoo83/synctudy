@@ -105,6 +105,8 @@
 
   // 코드 블록을 인용하면 여러 줄일 수 있다.
   blockquote {
+    max-height: 14rem;
+    overflow-y: auto;
     white-space: pre-wrap;
   }
 }

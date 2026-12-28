@@ -69,6 +69,7 @@ function normalize(text: string): string {
 
 /**
  * 인용이 표시된 번호의 문장에 실제로 있는지 확인하고, 없으면 그 항목을 버린다.
+ * 일부만 잘라 인용하면 "공유하지 않는다"가 "공유"로 보일 수 있어, 결과에는 원문 문장 전체를 넣는다.
  * @returns 믿을 만한 결과가 남지 않으면 null
  */
 export function verifyAnalysis(
@@ -82,34 +83,51 @@ export function verifyAnalysis(
     const sentence = byId.get(item.sentence_id.replace(/[[\]\s]/g, ""));
     const quoted = normalize(item.quote);
     if (!sentence || quoted.length < 2 || !normalize(sentence.text).includes(quoted)) return null;
-    return { author: sentence.author, quote: item.quote.trim() };
+    return { author: sentence.author, quote: sentence.text };
   }
 
   let total = 0;
   let kept = 0;
-  const concepts = analysis.concepts
-    .map(({ name, mentions }) => ({
-      name: name.trim(),
-      mentions: mentions.flatMap((mention) => {
-        const checked = check(mention);
-        total += 1;
-        if (!checked) return [];
-        kept += 1;
-        return [{ ...checked, unsure: mention.unsure }];
-      }),
-    }))
-    .filter(({ name, mentions }) => name && mentions.length > 0);
+  // AI가 같은 개념을 나눠 쓰거나 같은 문장을 두 번 인용하면 하나로 합친다.
+  const concepts = new Map<string, Report["concepts"][number]>();
+  for (const { name: rawName, mentions } of analysis.concepts) {
+    const name = rawName.trim();
+    const concept = concepts.get(name) ?? { name, mentions: [] };
+    for (const mention of mentions) {
+      const checked = check(mention);
+      total += 1;
+      if (!checked) continue;
+      kept += 1;
+      const isRepeated = concept.mentions.some(
+        ({ author, quote }) => author === checked.author && quote === checked.quote,
+      );
+      if (!isRepeated) concept.mentions.push({ ...checked, unsure: mention.unsure });
+    }
+    if (name && concept.mentions.length > 0) concepts.set(name, concept);
+  }
 
-  const differences = analysis.differences.flatMap(({ concept, relation, note, ...pair }) => {
+  const differences = new Map<string, Report["differences"][number]>();
+  for (const { concept, relation, note, ...pair } of analysis.differences) {
     const a = check(pair.a);
     const b = check(pair.b);
-    if (!a || !b || a.author === b.author) return [];
-    return [{ concept: concept.trim(), relation, a, b, note: note.trim() }];
-  });
+    if (!a || !b || a.author === b.author) continue;
+    differences.set(JSON.stringify([concept.trim(), a.quote, b.quote]), {
+      concept: concept.trim(),
+      relation,
+      a,
+      b,
+      note: note.trim(),
+    });
+  }
 
   // 인용의 절반 이상이 틀렸다면 남은 내용도 믿기 어렵다.
-  if (concepts.length === 0 || kept * 2 <= total) return null;
+  if (concepts.size === 0 || kept * 2 <= total) return null;
 
-  const questions = analysis.questions.map((question) => question.trim()).filter(Boolean);
-  return { authors, concepts, differences, questions };
+  const questions = new Set(analysis.questions.map((question) => question.trim()).filter(Boolean));
+  return {
+    authors,
+    concepts: [...concepts.values()],
+    differences: [...differences.values()],
+    questions: [...questions],
+  };
 }

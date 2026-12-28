@@ -14,6 +14,8 @@ const REJECTIONS: Record<string, number> = {
   not_enough_submissions: 409,
   too_long: 409,
   daily_limit: 429,
+  daily_limit_user: 429,
+  daily_limit_service: 429,
 };
 
 const fail = (status: number, code: string) => new HTTPError({ status, message: code });

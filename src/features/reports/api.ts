@@ -91,8 +91,11 @@ export const latestRunQuery = (teamId: string, sessionId: string) =>
   queryOptions({
     queryKey: ["teams", teamId, "sessions", sessionId, "report-run"],
     queryFn: () => getLatestRun(sessionId),
-    // 만드는 동안에만 상태를 다시 확인한다.
-    refetchInterval: ({ state }) => (isActive(state.data) ? 3000 : false),
+    // 만드는 동안에만 상태를 다시 확인한다. 기기 시계가 틀려 오래된 것으로 보여도 결과는 받는다.
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.status !== "queued" && data?.status !== "running") return false;
+      return isActive(data) ? 3000 : 15_000;
+    },
   });
 
 export const reportQuery = (teamId: string, sessionId: string) =>
