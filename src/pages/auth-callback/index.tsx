@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { completeSignIn } from "@/features/auth/api";
 import { PageShell } from "@/shared/ui/page-shell";
 
-// TODO(auth): 온보딩 구현 후 완료 여부에 따라 이동
+// 로그인 후 "/"로 보내면 이메일이 없는 사용자는 접근 제어가 온보딩으로 보낸다.
 export function AuthCallbackPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

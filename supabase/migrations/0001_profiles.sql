@@ -7,7 +7,7 @@
 -- - 카카오에서 이메일이 오지 않으면 온보딩에서 supabase.auth.updateUser({ email })로 이메일 인증을 받는다.
 --   이미 다른 사용자가 쓰는 이메일이면 Auth가 거부하므로, 앱은 "기존 방식으로 로그인 후 연결" 안내를 띄운다.
 -- - profiles.email은 auth.users.email의 사본(조회용)이며, 대소문자 무시 고유 인덱스로 한 번 더 중복을 막는다.
--- - 이 파일은 아직 적용 전 초안이다. Supabase 프로젝트 생성 후 SQL Editor 또는 supabase CLI로 적용한다.
+-- - Supabase SQL Editor 또는 supabase CLI로 한 번만 적용한다.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -55,10 +55,10 @@ begin
   insert into public.profiles (id, email, display_name, avatar_url, onboarded_at)
   values (
     new.id,
-    case when new.email_confirmed_at is not null then new.email end,
+    case when new.email_confirmed_at is not null then nullif(new.email, '') end,
     coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
     coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture'),
-    case when new.email_confirmed_at is not null then now() end
+    case when new.email_confirmed_at is not null and nullif(new.email, '') is not null then now() end
   )
   on conflict (id) do update
     set email = excluded.email,
@@ -77,3 +77,13 @@ drop trigger if exists on_auth_user_email_changed on auth.users;
 create trigger on_auth_user_email_changed
   after update of email, email_confirmed_at on auth.users
   for each row execute function public.sync_profile_from_auth();
+
+-- 마이그레이션 이전에 가입한 사용자 채우기
+insert into public.profiles (id, email, display_name, avatar_url, onboarded_at)
+select u.id,
+  case when u.email_confirmed_at is not null then nullif(u.email, '') end,
+  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+  coalesce(u.raw_user_meta_data ->> 'avatar_url', u.raw_user_meta_data ->> 'picture'),
+  case when u.email_confirmed_at is not null and nullif(u.email, '') is not null then now() end
+from auth.users u
+on conflict (id) do nothing;

@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router";
 import { type LoginProvider, signInWithProvider } from "@/features/auth/api";
-import { useSession } from "@/features/auth/use-session";
 import { PageShell } from "@/shared/ui/page-shell";
 
 const PROVIDERS: { id: LoginProvider; label: string; className: string }[] = [
@@ -18,7 +16,6 @@ const PROVIDERS: { id: LoginProvider; label: string; className: string }[] = [
 ];
 
 export function LoginPage() {
-  const session = useSession();
   const [pending, setPending] = useState<LoginProvider | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -30,8 +27,6 @@ export function LoginPage() {
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
-
-  if (session) return <Navigate to="/" replace />;
 
   async function handleSignIn(provider: LoginProvider) {
     setPending(provider);
@@ -45,7 +40,10 @@ export function LoginPage() {
   }
 
   return (
-    <PageShell title="로그인">
+    <PageShell title="Synctudy">
+      <p className="text-zinc-600 dark:text-zinc-400">
+        각자 정리한 스터디 노트를 모아, 서로 다르게 이해한 점과 출처가 남는 팀 정본을 만들어 줍니다.
+      </p>
       <div className="flex max-w-sm flex-col gap-3">
         {PROVIDERS.map(({ id, label, className }) => (
           <button
