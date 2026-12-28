@@ -11,7 +11,7 @@ import list from "@/shared/ui/list.module.scss";
 import { Page, Section } from "@/shared/ui/page";
 import styles from "./team.module.scss";
 
-const HOME = { to: "/", label: "내 팀" };
+const HOME = { to: "/teams", label: "내 팀" };
 
 function Avatar({ profiles: { avatar_url, display_name } }: TeamMember) {
   if (!avatar_url) {
@@ -51,7 +51,7 @@ export function TeamPage() {
   const remove = useMutation({
     mutationFn: (userId: string) => removeMember(teamId, userId),
     onSuccess: async (_data, userId) => {
-      if (userId === myId) navigate("/", { replace: true });
+      if (userId === myId) navigate("/teams", { replace: true });
       await queryClient.invalidateQueries({ queryKey: ["teams"] });
     },
   });
@@ -101,7 +101,7 @@ export function TeamPage() {
       <Page title="팀을 찾을 수 없어요">
         <p>주소가 잘못되었거나 참여하지 않은 팀이에요.</p>
         <div>
-          <ButtonLink to="/" variant="primary">
+          <ButtonLink to="/teams" variant="primary">
             내 팀으로
           </ButtonLink>
         </div>

@@ -30,6 +30,7 @@ export const reportSchema = z.object({
 
 export type Report = z.infer<typeof reportSchema>;
 export type Concept = Report["concepts"][number];
+export type Difference = Report["differences"][number];
 
 export type Coverage = "covered" | "unsure" | "missing";
 

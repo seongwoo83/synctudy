@@ -48,7 +48,7 @@ function ThemeButton() {
   );
 }
 
-function Header({ isMember }: { isMember: boolean }) {
+function Header({ isMember, canSignIn }: { isMember: boolean; canSignIn?: boolean }) {
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.logo}>
@@ -57,8 +57,18 @@ function Header({ isMember }: { isMember: boolean }) {
       </Link>
       <div className={styles.actions}>
         {isMember && (
-          <ButtonLink to="/settings/accounts" variant="quiet">
-            설정
+          <>
+            <ButtonLink to="/teams" variant="quiet">
+              내 팀
+            </ButtonLink>
+            <ButtonLink to="/settings/accounts" variant="quiet">
+              설정
+            </ButtonLink>
+          </>
+        )}
+        {canSignIn && (
+          <ButtonLink to="/login" variant="quiet">
+            로그인
           </ButtonLink>
         )}
         <ThemeButton />
@@ -98,7 +108,7 @@ export function RootLayout() {
 
   return (
     <>
-      <Header isMember={isMember} />
+      <Header isMember={isMember} canSignIn={session === null && pathname === "/"} />
       <Outlet />
       <ConfirmHost />
       <ScrollRestoration />
