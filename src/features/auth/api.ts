@@ -1,9 +1,12 @@
 import { getSupabase } from "@/shared/api/supabase";
+import { endLinkFlow } from "./link-flow";
 
 export type LoginProvider = "google" | "kakao";
 
 /** 성공하면 브라우저가 로그인 제공자 화면으로 이동한다. */
 export async function signInWithProvider(provider: LoginProvider): Promise<void> {
+  // 중단된 계정 연결 기록이 남아 있으면 로그인을 연결로 오인하므로 지운다.
+  endLinkFlow();
   const { error } = await getSupabase().auth.signInWithOAuth({
     provider,
     options: { redirectTo: `${window.location.origin}/auth/callback` },

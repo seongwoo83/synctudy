@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { completeSignIn } from "@/features/auth/api";
+import {
+  endLinkFlow,
+  getLinkFlow,
+  type LinkResult,
+  linkFailureStatus,
+} from "@/features/auth/link-flow";
 import { PageShell } from "@/shared/ui/page-shell";
 
 // 로그인 후 "/"로 보내면 이메일이 없는 사용자는 접근 제어가 온보딩으로 보낸다.
@@ -11,18 +17,30 @@ export function AuthCallbackPage() {
 
   useEffect(() => {
     let active = true;
+    const linking = getLinkFlow();
+
+    function finish(succeeded: boolean) {
+      if (!active) return;
+      if (linking) {
+        endLinkFlow();
+        const status = succeeded ? "linked" : linkFailureStatus(searchParams);
+        const linkResult: LinkResult = { provider: linking, status };
+        navigate("/settings/accounts", { replace: true, state: { linkResult } });
+      } else if (succeeded) {
+        navigate("/", { replace: true });
+      } else {
+        setFailed(true);
+      }
+    }
+
     completeSignIn().then(
-      () => {
-        if (active) navigate("/", { replace: true });
-      },
-      () => {
-        if (active) setFailed(true);
-      },
+      () => finish(true),
+      () => finish(false),
     );
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, searchParams]);
 
   if (!failed) return <PageShell title="로그인 처리 중…" />;
 

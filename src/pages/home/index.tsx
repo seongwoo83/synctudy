@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { useSession } from "@/features/auth/use-session";
 import { PageShell } from "@/shared/ui/page-shell";
@@ -12,6 +13,9 @@ export function HomePage() {
       </p>
       <div className="flex items-center gap-4">
         <span className="text-sm">{session?.user.email}</span>
+        <Link to="/settings/accounts" className="text-sm underline">
+          계정 연결
+        </Link>
         <SignOutButton />
       </div>
     </PageShell>
