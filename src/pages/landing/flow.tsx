@@ -16,9 +16,11 @@ const mix = (from: number, to: number, ratio: number) => from + (to - from) * ra
 
 /** 선들이 모이는 점. 스크롤할수록(merge 0 → 1) 화면 밖에서 안으로 들어온다. */
 function focusOf({ width, height, merge }: Scene) {
-  // 좁은 화면에서는 문구와 겹치지 않게 아래쪽에서 모인다.
-  const endY = width < 768 ? 0.86 : 0.5;
-  return { x: width * mix(1.2, 0.84, merge), y: height * mix(0.55, endY, merge) };
+  const y = height * mix(0.55, 0.5, merge);
+  if (width >= 768) return { x: width * mix(1.2, 0.84, merge), y };
+  // 좁은 화면에서는 문구를 지나는 동안 밖에 있다가, 마지막 문구와 버튼 사이의 한가운데로 들어온다.
+  const arrived = smooth((merge - 0.8) / 0.2);
+  return { x: width * mix(mix(1.2, 1.1, merge), 0.5, arrived), y };
 }
 
 function strandY(index: number, x: number, scene: Scene): number {

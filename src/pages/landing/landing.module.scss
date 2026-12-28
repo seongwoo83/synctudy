@@ -84,8 +84,30 @@
 }
 
 .closing {
-  gap: 2rem;
-  min-height: 80svh;
+  // 좁은 화면에서는 배경의 선이 모이는 점이 문구와 버튼 사이, 화면 한가운데에 온다. (flow.tsx의 focusOf)
+  display: grid;
+  grid-template: 1fr 1fr / 1fr;
+  gap: 9rem;
+  min-height: 100lvh;
+
+  > :first-child {
+    align-self: end;
+  }
+
+  > :last-child {
+    align-self: start;
+  }
+
+  @include wide {
+    display: flex;
+    gap: 2rem;
+    min-height: 80svh;
+
+    > :first-child,
+    > :last-child {
+      align-self: auto;
+    }
+  }
 
   h2 {
     font-size: clamp(1.75rem, 8vw, 4rem);
