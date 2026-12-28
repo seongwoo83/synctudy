@@ -15,14 +15,25 @@
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
-    <!-- 화면 문구 대부분이 들어 있는 폰트 조각. CSS를 해석하기 전에 받기 시작한다. -->
-    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.90.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.88.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/node_modules/wanted-sans/fonts/webfonts/variable/split/woff2/WantedSansVariable.split.87.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- JS를 받는 동안 보이는 머리글. 화면이 준비되면 React가 같은 자리에 다시 그린다. (app/root-layout.tsx의 Header)
+         글자를 넣으면 폰트가 JS와 회선을 나눠 써서 화면이 늦게 뜨므로 무늬만 둔다. -->
+    <div id="root">
+      <div class="boot">
+        <span>
+          <svg viewBox="100 120 330 272" width="26" height="22" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M118 146H174C246 146 236 256 308 256" />
+              <path d="M118 256H308" />
+              <path d="M118 366H174C246 366 236 256 308 256" />
+            </g>
+            <circle cx="364" cy="256" r="52" fill="var(--accent)" />
+          </svg>
+        </span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

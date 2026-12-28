@@ -1,9 +1,8 @@
 import { loadConfirmDialog } from "@/shared/ui/confirm";
 import { loadMarkdown } from "@/shared/ui/lazy-markdown";
 
-/** 화면마다 코드를 나눠, 지금 여는 화면의 코드만 먼저 받는다. */
+/** 화면마다 코드를 나눠, 지금 여는 화면의 코드만 먼저 받는다. (로그인과 홈은 router.tsx에서 바로 불러온다) */
 export const pages = {
-  home: async () => ({ Component: (await import("@/pages/home")).HomePage }),
   team: async () => ({ Component: (await import("@/pages/team")).TeamPage }),
   session: async () => ({ Component: (await import("@/pages/session")).SessionPage }),
   settings: async () => ({
@@ -11,7 +10,6 @@ export const pages = {
   }),
   invite: async () => ({ Component: (await import("@/pages/invite")).InvitePage }),
   onboarding: async () => ({ Component: (await import("@/pages/onboarding")).OnboardingPage }),
-  login: async () => ({ Component: (await import("@/pages/login")).LoginPage }),
   authCallback: async () => ({
     Component: (await import("@/pages/auth-callback")).AuthCallbackPage,
   }),
@@ -21,7 +19,6 @@ export const pages = {
 /** 로그인한 사용자가 곧 쓸 화면을 미리 받아 두어 이동할 때 기다리지 않게 한다. */
 export function preloadPages(): void {
   const jobs = [
-    pages.home,
     pages.team,
     pages.session,
     loadMarkdown,

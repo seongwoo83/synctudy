@@ -23,9 +23,8 @@ export function SessionSection({ teamId, isOwner, memberIds }: Props) {
   /** 불러오지 못했으면 표시하지 않는다. 회차 목록은 그대로 쓸 수 있다. */
   function progress(sessionId: string): string {
     if (!submitters.data || memberIds.length === 0) return "";
-    const done = submitters.data.filter(
-      ({ session_id, author_id }) => session_id === sessionId && memberIds.includes(author_id),
-    ).length;
+    const authors = submitters.data[sessionId] ?? [];
+    const done = memberIds.filter((id) => authors.includes(id)).length;
     return done === memberIds.length ? " · 모두 제출" : ` · ${done}/${memberIds.length} 제출`;
   }
 

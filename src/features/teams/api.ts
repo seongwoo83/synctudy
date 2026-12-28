@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod/mini";
+import { queryClient } from "@/shared/api/query-client";
 import { getDb } from "@/shared/api/supabase";
 
 const teamSchema = z.object({ id: z.string(), name: z.string() });
@@ -112,7 +113,13 @@ export async function acceptInvitation(token: string): Promise<string> {
 export const teamsQuery = queryOptions({ queryKey: ["teams"], queryFn: getTeams });
 
 export const teamQuery = (teamId: string) =>
-  queryOptions({ queryKey: ["teams", teamId], queryFn: () => getTeam(teamId) });
+  queryOptions({
+    queryKey: ["teams", teamId],
+    queryFn: () => getTeam(teamId),
+    // 목록에서 본 팀이면 이름을 기다리지 않고 바로 보여준다.
+    placeholderData: () =>
+      queryClient.getQueryData(teamsQuery.queryKey)?.find(({ id }) => id === teamId),
+  });
 
 export const membersQuery = (teamId: string) =>
   queryOptions({ queryKey: ["teams", teamId, "members"], queryFn: () => getTeamMembers(teamId) });

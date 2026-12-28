@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod/mini";
+import { queryClient } from "@/shared/api/query-client";
 import { getDb } from "@/shared/api/supabase";
 
 const sessionSchema = z.object({ id: z.string(), title: z.string(), held_on: z.string() });
@@ -69,15 +70,25 @@ export async function getSubmissions(sessionId: string): Promise<Submission[]> {
   return z.array(submissionSchema).parse(data);
 }
 
-/** 회차마다 누가 제출했는지. 본문은 받지 않는다. */
-async function getSubmitters(teamId: string) {
-  if (!isId(teamId)) return [];
+/** 회차마다 누가 제출했는지. 본문은 받지 않는다. @returns 회차 id → 작성자 id 목록 */
+async function getSubmitters(teamId: string): Promise<Record<string, string[]>> {
+  if (!isId(teamId)) return {};
+  // submissions를 바로 조회하면 기록이 쌓였을 때 API의 최대 행 수에 걸려 일부가 빠질 수 있다.
   const { data, error } = await getDb()
-    .from("submissions")
-    .select("session_id, author_id")
+    .from("study_sessions")
+    .select("id, submissions(author_id)")
     .eq("workspace_id", teamId);
   if (error) throw error;
-  return z.array(z.object({ session_id: z.string(), author_id: z.string() })).parse(data);
+  const schema = z.object({
+    id: z.string(),
+    submissions: z.array(z.object({ author_id: z.string() })),
+  });
+  return Object.fromEntries(
+    z
+      .array(schema)
+      .parse(data)
+      .map(({ id, submissions }) => [id, submissions.map(({ author_id }) => author_id)]),
+  );
 }
 
 /** 작성자는 DB가 로그인한 사용자로 채운다. */
@@ -131,6 +142,9 @@ export const sessionQuery = (teamId: string, sessionId: string) =>
   queryOptions({
     queryKey: ["teams", teamId, "sessions", sessionId],
     queryFn: () => getSession(teamId, sessionId),
+    // 목록에서 본 회차면 제목을 기다리지 않고 바로 보여준다.
+    placeholderData: () =>
+      queryClient.getQueryData(sessionsQuery(teamId).queryKey)?.find(({ id }) => id === sessionId),
   });
 
 export const submissionsQuery = (teamId: string, sessionId: string) =>

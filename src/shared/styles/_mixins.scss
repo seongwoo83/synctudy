@@ -36,3 +36,29 @@
     @content;
   }
 }
+
+// 머리글. JS를 받기 전에 보이는 index.html의 .boot와 자리가 같아야 한다.
+@mixin header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+
+  @include wide {
+    padding: 0.75rem 0.75rem 0.75rem 1.5rem;
+  }
+}
+
+@mixin logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--control);
+  border-radius: var(--radius);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}

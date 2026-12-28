@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { FieldError } from "react-aria-components/FieldError";
 import { Label } from "react-aria-components/Label";
 import { Text } from "react-aria-components/Text";
 import { TextArea } from "react-aria-components/TextArea";
@@ -213,9 +214,9 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
           {/* 글자를 칠 때마다가 아니라 한도를 넘는 순간에만 읽어 준다. */}
           <div role="status">
             {isOver && (
-              <p className={field.error}>
+              <FieldError className={field.error ?? ""}>
                 {MAX_BODY_LENGTH.toLocaleString()}자를 넘어 제출할 수 없어요. 내용을 줄여 주세요.
-              </p>
+              </FieldError>
             )}
           </div>
         </div>

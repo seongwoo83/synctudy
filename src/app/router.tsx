@@ -8,6 +8,8 @@ import {
 } from "@/features/sessions/api";
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { inviteLoader } from "@/features/teams/invite-loader";
+import { HomePage } from "@/pages/home";
+import { LoginPage } from "@/pages/login";
 import { queryClient } from "@/shared/api/query-client";
 import { loadMarkdown } from "@/shared/ui/lazy-markdown";
 import { pages } from "./pages";
@@ -50,13 +52,14 @@ export const router = createBrowserRouter([
     HydrateFallback: RootFallback,
     ErrorBoundary: RootError,
     children: [
-      { path: "/", loader: homeLoader, lazy: pages.home },
+      // 가장 먼저 여는 두 화면은 코드를 한 번 더 요청하지 않도록 첫 묶음에 넣는다.
+      { path: "/", loader: homeLoader, Component: HomePage },
       { path: "/teams/:teamId", loader: teamLoader, lazy: pages.team },
       { path: "/teams/:teamId/sessions/:sessionId", loader: sessionLoader, lazy: pages.session },
       { path: "/settings/accounts", loader: memberLoader, lazy: pages.settings },
       { path: "/invite", loader: inviteLoader, lazy: pages.invite },
       { path: "/onboarding", loader: onboardingLoader, lazy: pages.onboarding },
-      { path: "/login", loader: guestLoader, lazy: pages.login },
+      { path: "/login", loader: guestLoader, Component: LoginPage },
       { path: "/auth/callback", lazy: pages.authCallback },
       { path: "*", lazy: pages.notFound },
     ],
