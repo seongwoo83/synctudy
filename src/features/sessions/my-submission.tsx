@@ -1,34 +1,68 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorCode } from "@/shared/lib/error-code";
+import { useUnsavedWarning } from "@/shared/lib/use-unsaved-warning";
 import { createSubmission, deleteSubmission, type Submission, updateSubmission } from "./api";
 import { bodyLength, canSubmit, MAX_BODY_LENGTH } from "./submission-body";
 
 type Props = { teamId: string; sessionId: string; submission: Submission | undefined };
 
+/** base: 편집을 시작할 때 저장되어 있던 정리. 처음 쓰는 글이면 undefined */
+type Draft = { body: string; base: Submission | undefined };
+
 export function MySubmission({ teamId, sessionId, submission }: Props) {
   const queryClient = useQueryClient();
   // null이면 편집 중이 아니다. 편집 중에는 목록을 다시 불러와도 입력한 내용을 덮어쓰지 않는다.
-  const [draft, setDraft] = useState<string | null>(null);
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["teams", teamId, "sessions", sessionId] });
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+
+  const submissionsKey = ["teams", teamId, "sessions", sessionId, "submissions"];
+
+  function refresh() {
+    void queryClient.invalidateQueries({ queryKey: submissionsKey });
+    // 새로 들어온 멤버의 이름이 빠지지 않도록 함께 갱신한다.
+    void queryClient.invalidateQueries({ queryKey: ["teams", teamId, "members"] });
+  }
+
+  /** 다시 불러오기에 실패해도 저장 결과가 보이도록 캐시에 먼저 반영한다. */
+  async function applyToCache(id: string, saved?: Submission) {
+    await queryClient.cancelQueries({ queryKey: submissionsKey });
+    queryClient.setQueryData<Submission[]>(submissionsKey, (list = []) => {
+      const others = list.filter((item) => item.id !== id);
+      return saved ? [...others, saved] : others;
+    });
+  }
 
   const save = useMutation({
-    mutationFn: (body: string) =>
-      submission
-        ? updateSubmission(submission.id, body)
-        : createSubmission(teamId, sessionId, body),
-    onSuccess: async () => {
-      await refresh();
+    mutationFn: ({ body, base }: Draft) =>
+      base ? updateSubmission(base, body) : createSubmission(teamId, sessionId, body),
+    onSuccess: async (saved) => {
+      await applyToCache(saved.id, saved);
+      moveFocus.current = true;
       setDraft(null);
     },
-    // 다른 탭에서 이미 제출했거나 삭제했을 수 있어 최신 상태를 다시 확인한다.
-    onError: refresh,
+    onSettled: refresh,
   });
   const remove = useMutation({
     mutationFn: deleteSubmission,
+    onSuccess: async (_data, id) => {
+      await applyToCache(id);
+      moveFocus.current = true;
+    },
     onSettled: refresh,
   });
+
+  useUnsavedWarning(draft !== null && draft.body !== (draft.base?.body ?? ""));
+
+  // 누른 버튼이 사라지면 키보드 포커스를 다음에 쓸 곳으로 옮긴다.
+  const editing = !submission || draft !== null;
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (editing ? textareaRef : editButtonRef).current?.focus();
+  }, [editing]);
 
   if (submission && draft === null) {
     return (
@@ -39,12 +73,14 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
         </p>
         <div className="flex gap-4 text-sm">
           <button
+            ref={editButtonRef}
             type="button"
             disabled={remove.isPending}
             onClick={() => {
               save.reset();
               remove.reset();
-              setDraft(submission.body);
+              moveFocus.current = true;
+              setDraft({ body: submission.body, base: submission });
             }}
             className="cursor-pointer underline disabled:cursor-default disabled:opacity-60"
           >
@@ -72,14 +108,24 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
     );
   }
 
-  const body = draft ?? "";
+  const body = draft?.body ?? "";
   const length = bodyLength(body);
+  // 편집하는 동안 다른 탭이나 기기에서 저장하거나 삭제했다.
+  const conflicted =
+    draft !== null && !save.isPending && draft.base?.updated_at !== submission?.updated_at;
+
+  function saveLabel(): string {
+    if (save.isPending) return "저장하는 중…";
+    if (conflicted && submission) return "이 내용으로 덮어쓰기";
+    return submission ? "저장" : "제출";
+  }
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSubmit(body)) save.mutate(body);
+        // 바뀐 내용을 보여준 상태에서 눌렀다면 지금 저장된 글을 기준으로 저장한다.
+        if (canSubmit(body)) save.mutate({ body, base: submission });
       }}
       className="flex flex-col gap-3"
     >
@@ -87,10 +133,13 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
         내 정리
       </label>
       <textarea
+        ref={textareaRef}
         id="submission-body"
         value={body}
         readOnly={save.isPending}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) =>
+          setDraft({ body: event.target.value, base: draft ? draft.base : submission })
+        }
         rows={14}
         placeholder="스터디에서 정리한 내용을 붙여넣어 주세요."
         aria-describedby="submission-hint"
@@ -104,26 +153,49 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
         {length.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}자 · 제출하면 팀원 모두가 볼
         수 있어요.
       </p>
+      {conflicted && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-lg border border-amber-500 p-3 text-sm"
+        >
+          {submission ? (
+            <>
+              <p>
+                작성하는 동안 다른 탭이나 기기에서 내 정리가 저장됐어요. 덮어쓰면 아래 내용은
+                사라져요.
+              </p>
+              <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words">
+                {submission.body}
+              </p>
+            </>
+          ) : (
+            <p>작성하는 동안 다른 탭이나 기기에서 내 정리가 삭제됐어요. 제출하면 새로 올라가요.</p>
+          )}
+        </div>
+      )}
       <div className="flex items-center gap-4">
         <button
           type="submit"
           disabled={save.isPending || !canSubmit(body)}
           className="h-10 cursor-pointer rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white disabled:cursor-default disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
         >
-          {save.isPending ? "저장하는 중…" : submission ? "저장" : "제출"}
+          {saveLabel()}
         </button>
         {submission && (
           <button
             type="button"
             disabled={save.isPending}
-            onClick={() => setDraft(null)}
+            onClick={() => {
+              moveFocus.current = true;
+              setDraft(null);
+            }}
             className="cursor-pointer text-sm underline disabled:cursor-default disabled:opacity-60"
           >
             취소
           </button>
         )}
       </div>
-      {save.isError && (
+      {save.isError && !conflicted && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           저장하지 못했어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요. (오류 코드:{" "}
           {errorCode(save.error)})

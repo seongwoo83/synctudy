@@ -11,7 +11,7 @@ create table public.study_sessions (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces (id) on delete cascade,
   title text not null check (title = btrim(title) and char_length(title) between 1 and 100),
-  held_on date not null,
+  held_on date not null check (held_on between '2000-01-01' and '2100-12-31'),
   created_at timestamptz not null default now(),
   unique (workspace_id, id) -- submissions가 다른 팀의 회차를 가리키지 못하게 하는 복합 FK 대상
 );

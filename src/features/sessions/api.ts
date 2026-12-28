@@ -10,6 +10,8 @@ const submissionSchema = z.object({
   updated_at: z.string(),
 });
 
+const submissionColumns = "id, author_id, body, updated_at";
+
 export type StudySession = z.infer<typeof sessionSchema>;
 export type Submission = z.infer<typeof submissionSchema>;
 
@@ -55,7 +57,7 @@ export async function createSession(
 export async function getSubmissions(sessionId: string): Promise<Submission[]> {
   const { data, error } = await getSupabase()
     .from("submissions")
-    .select("id, author_id, body, updated_at")
+    .select(submissionColumns)
     .eq("session_id", sessionId)
     .order("created_at");
   if (error) throw error;
@@ -67,21 +69,31 @@ export async function createSubmission(
   teamId: string,
   sessionId: string,
   body: string,
-): Promise<void> {
-  const { error } = await getSupabase()
+): Promise<Submission> {
+  const { data, error } = await getSupabase()
     .from("submissions")
-    .insert({ workspace_id: teamId, session_id: sessionId, body });
+    .insert({ workspace_id: teamId, session_id: sessionId, body })
+    .select(submissionColumns)
+    .single();
   if (error) throw error;
+  return submissionSchema.parse(data);
 }
 
-export async function updateSubmission(id: string, body: string): Promise<void> {
-  const { error, count } = await getSupabase()
+/** 편집을 시작한 뒤 다른 곳에서 바뀌었으면 덮어쓰지 않고 오류를 던진다. */
+export async function updateSubmission(
+  { id, updated_at }: Pick<Submission, "id" | "updated_at">,
+  body: string,
+): Promise<Submission> {
+  const { data, error } = await getSupabase()
     .from("submissions")
-    .update({ body }, { count: "exact" })
-    .eq("id", id);
+    .update({ body })
+    .eq("id", id)
+    .eq("updated_at", updated_at)
+    .select(submissionColumns)
+    .maybeSingle();
   if (error) throw error;
-  // 권한이 없거나 이미 삭제되었으면 RLS는 오류 대신 0건을 돌려준다.
-  if (count === 0) throw new Error("수정된 정리가 없습니다.");
+  if (!data) throw new Error("정리가 그사이 수정되었거나 삭제되었습니다.");
+  return submissionSchema.parse(data);
 }
 
 export async function deleteSubmission(id: string): Promise<void> {

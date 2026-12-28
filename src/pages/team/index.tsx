@@ -41,7 +41,8 @@ export function TeamPage() {
 
   if (team.isPending) return <PageShell title="불러오는 중…" />;
 
-  const loadError = team.error ?? members.error;
+  // 이미 불러온 내용이 있으면 새로고침에 실패해도 입력 중인 화면을 유지한다.
+  const loadError = [team, members].find((query) => query.isLoadingError)?.error;
   if (loadError) {
     return (
       <PageShell title="팀을 불러오지 못했어요">

@@ -83,6 +83,8 @@ export function SessionSection({ teamId, isOwner }: { teamId: string; isOwner: b
             name="heldOn"
             required
             defaultValue={today()}
+            min="2000-01-01"
+            max="2100-12-31"
             aria-label="스터디 날짜"
             className="h-10 rounded-lg border border-zinc-300 bg-transparent px-3 dark:border-zinc-700"
           />
