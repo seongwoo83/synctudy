@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { errorCode } from "@/shared/lib/error-code";
 import { useUnsavedWarning } from "@/shared/lib/use-unsaved-warning";
+import { Markdown } from "@/shared/ui/markdown";
 import { createSubmission, deleteSubmission, type Submission, updateSubmission } from "./api";
 import { bodyLength, canSubmit, MAX_BODY_LENGTH } from "./submission-body";
 
@@ -14,6 +15,7 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
   const queryClient = useQueryClient();
   // null이면 편집 중이 아니다. 편집 중에는 목록을 다시 불러와도 입력한 내용을 덮어쓰지 않는다.
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
@@ -35,13 +37,18 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
     });
   }
 
+  function closeEditor() {
+    moveFocus.current = true;
+    setPreviewing(false);
+    setDraft(null);
+  }
+
   const save = useMutation({
     mutationFn: ({ body, base }: Draft) =>
       base ? updateSubmission(base, body) : createSubmission(teamId, sessionId, body),
     onSuccess: async (saved) => {
       await applyToCache(saved.id, saved);
-      moveFocus.current = true;
-      setDraft(null);
+      closeEditor();
     },
     onSettled: refresh,
   });
@@ -68,9 +75,9 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
     return (
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">내 정리</h2>
-        <p className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800">
-          {submission.body}
-        </p>
+        <div className="max-h-96 overflow-y-auto rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+          <Markdown>{submission.body}</Markdown>
+        </div>
         <div className="flex gap-4 text-sm">
           <button
             ref={editButtonRef}
@@ -129,19 +136,39 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
       }}
       className="flex flex-col gap-3"
     >
-      <label htmlFor="submission-body" className="font-semibold">
-        내 정리
-      </label>
+      <div className="flex items-center justify-between gap-4">
+        <label htmlFor="submission-body" className="font-semibold">
+          내 정리
+        </label>
+        <button
+          type="button"
+          aria-pressed={previewing}
+          onClick={() => setPreviewing(!previewing)}
+          className="cursor-pointer rounded-lg border border-zinc-300 px-3 py-1 text-sm aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-700 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900"
+        >
+          미리보기
+        </button>
+      </div>
+      {previewing && (
+        <div className="min-h-72 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700">
+          {body.trim() ? (
+            <Markdown>{body}</Markdown>
+          ) : (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">아직 작성한 내용이 없어요.</p>
+          )}
+        </div>
+      )}
       <textarea
         ref={textareaRef}
         id="submission-body"
         value={body}
+        hidden={previewing}
         readOnly={save.isPending}
         onChange={(event) =>
           setDraft({ body: event.target.value, base: draft ? draft.base : submission })
         }
         rows={14}
-        placeholder="스터디에서 정리한 내용을 붙여넣어 주세요."
+        placeholder="스터디에서 정리한 내용을 붙여넣어 주세요. 마크다운을 쓸 수 있어요."
         aria-describedby="submission-hint"
         className="rounded-lg border border-zinc-300 bg-transparent p-3 text-sm dark:border-zinc-700"
       />
@@ -164,9 +191,9 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
                 작성하는 동안 다른 탭이나 기기에서 내 정리가 저장됐어요. 덮어쓰면 아래 내용은
                 사라져요.
               </p>
-              <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words">
-                {submission.body}
-              </p>
+              <div className="max-h-48 overflow-y-auto">
+                <Markdown>{submission.body}</Markdown>
+              </div>
             </>
           ) : (
             <p>작성하는 동안 다른 탭이나 기기에서 내 정리가 삭제됐어요. 제출하면 새로 올라가요.</p>
@@ -185,10 +212,7 @@ export function MySubmission({ teamId, sessionId, submission }: Props) {
           <button
             type="button"
             disabled={save.isPending}
-            onClick={() => {
-              moveFocus.current = true;
-              setDraft(null);
-            }}
+            onClick={closeEditor}
             className="cursor-pointer text-sm underline disabled:cursor-default disabled:opacity-60"
           >
             취소
