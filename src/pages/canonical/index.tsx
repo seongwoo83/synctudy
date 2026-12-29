@@ -29,13 +29,14 @@ export function CanonicalPage() {
     label: session.data?.title ?? "회차로",
   };
 
-  const failed = [canonical, versions, members].find((query) => query.isLoadingError);
+  const failed = [session, canonical, versions, members].find((query) => query.isLoadingError);
   if (failed) {
     return (
       <Page title="팀 정본" back={back}>
         <ErrorNotice
           error={failed.error}
           onRetry={() => {
+            void session.refetch();
             void canonical.refetch();
             void versions.refetch();
             void members.refetch();
@@ -43,6 +44,13 @@ export function CanonicalPage() {
         >
           정본을 불러오지 못했어요.
         </ErrorNotice>
+      </Page>
+    );
+  }
+  if (session.data === null) {
+    return (
+      <Page title="회차를 찾을 수 없어요" back={{ to: "/teams", label: "내 팀" }}>
+        <p>주소가 잘못되었거나 참여하지 않은 팀의 회차예요.</p>
       </Page>
     );
   }

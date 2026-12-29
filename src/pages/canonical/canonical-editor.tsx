@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { Button as TriggerButton } from "react-aria-components/Button";
+import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { FieldError } from "react-aria-components/FieldError";
 import { Label } from "react-aria-components/Label";
 import { TextArea } from "react-aria-components/TextArea";
 import { TextField } from "react-aria-components/TextField";
-import type { SaveInput } from "@/features/canonical/api";
+import type { SaveInput, Version } from "@/features/canonical/api";
 import { type Editing, writeEditing } from "@/features/canonical/edit-storage";
 import {
   applyEdits,
@@ -12,25 +14,29 @@ import {
   isSameEdits,
   isValidEdits,
   MAX_TEXT_LENGTH,
+  NO_EDITS,
   setConclusion,
   setRemoved,
   setText,
   trimEdits,
 } from "@/features/canonical/edits";
 import type { useVersionMutations } from "@/features/canonical/use-versions";
-import type { SavedCanonical } from "@/features/reports/api";
 import type { NameOf } from "@/features/reports/report-parts";
 import { useUnsavedWarning } from "@/shared/lib/use-unsaved-warning";
 import { Button } from "@/shared/ui/button";
 import { confirm } from "@/shared/ui/confirm";
 import { ErrorNotice } from "@/shared/ui/feedback";
 import field from "@/shared/ui/field.module.scss";
+import { DownIcon } from "@/shared/ui/icons";
 import list from "@/shared/ui/list.module.scss";
 import { Section } from "@/shared/ui/page";
 import styles from "./canonical.module.scss";
+import { CanonicalBody } from "./canonical-body";
 import { Sources } from "./sources";
 
 type TextProps = {
+  /** 같은 이름이 반복되므로 스크린리더에는 묶음 제목도 읽어 준다. */
+  group: string;
   label: string;
   value: string;
   isRequired?: boolean;
@@ -39,7 +45,15 @@ type TextProps = {
   onChange: (value: string) => void;
 };
 
-function TextInput({ label, value, isRequired, isReadOnly, placeholder, onChange }: TextProps) {
+function TextInput({
+  group,
+  label,
+  value,
+  isRequired,
+  isReadOnly,
+  placeholder,
+  onChange,
+}: TextProps) {
   const isBlank = isRequired && value.trim() === "";
   const isLong = value.length > MAX_TEXT_LENGTH;
   return (
@@ -50,7 +64,10 @@ function TextInput({ label, value, isRequired, isReadOnly, placeholder, onChange
       isInvalid={isBlank || isLong}
       className={field.field ?? ""}
     >
-      <Label className={styles.label ?? ""}>{label}</Label>
+      <Label className={styles.label ?? ""}>
+        <span className={styles.srOnly}>{group} </span>
+        {label}
+      </Label>
       <TextArea rows={2} placeholder={placeholder} className={`${field.input} ${styles.input}`} />
       <FieldError className={field.error ?? ""}>
         {isLong
@@ -64,12 +81,9 @@ function TextInput({ label, value, isRequired, isReadOnly, placeholder, onChange
 type Props = {
   userId: string;
   sessionId: string;
-  run: SavedCanonical;
   editing: Editing;
-  /** 고치기 전의 내용 */
-  original: Edits;
-  /** 지금 저장되어 있는 마지막 판의 updated_at */
-  latestBase: string | null;
+  /** 지금 저장되어 있는 마지막 판 */
+  latest: Version | undefined;
   nameOf: NameOf;
   save: ReturnType<typeof useVersionMutations>["save"];
   onChange: (editing: Editing) => void;
@@ -77,15 +91,19 @@ type Props = {
 };
 
 export function CanonicalEditor(props: Props) {
-  const { userId, sessionId, run, editing, original, latestBase, nameOf, save, onClose } = props;
-  const { edits } = editing;
+  const { userId, sessionId, editing, latest, nameOf, save, onClose } = props;
+  const { run, edits } = editing;
   const doc = applyEdits(run.report, edits);
   const isPending = save.isPending;
-  // 고치는 동안 다른 탭이나 기기에서 저장하거나 확정했다.
-  const isConflicted = !isPending && editing.base !== latestBase;
   const isValid = isValidEdits(edits);
-
-  const unsaved = isConflicted || !isSameEdits(trimEdits(edits), original);
+  const latestBase = latest?.updated_at ?? null;
+  const saved = latest?.run.id === run.id ? latest.edits : NO_EDITS;
+  const isSame = isSameEdits(trimEdits(edits), saved);
+  // 고치는 동안 다른 탭이나 기기에서 저장하거나 확정했다.
+  // 내용이 같으면 내 저장이 끝났는데 응답만 받지 못한 것이다.
+  const isConflicted =
+    !isPending && editing.base !== latestBase && !(latest?.run.id === run.id && isSame);
+  const unsaved = isConflicted || !isSame;
   useEffect(() => {
     writeEditing(userId, sessionId, unsaved ? editing : null);
   }, [userId, sessionId, unsaved, editing]);
@@ -134,7 +152,7 @@ export function CanonicalEditor(props: Props) {
     onClose();
   }
 
-  const renderStatement = (statement: DocStatement, label: string) => {
+  const renderStatement = (statement: DocStatement, group: string, label: string) => {
     const { key, text, original: before, isRemoved } = statement;
     const id = `original-${key}`;
     return (
@@ -146,6 +164,7 @@ export function CanonicalEditor(props: Props) {
         ) : (
           <>
             <TextInput
+              group={group}
               label={label}
               value={text}
               isRequired
@@ -164,7 +183,11 @@ export function CanonicalEditor(props: Props) {
               <Button
                 variant="quiet"
                 isDisabled={isPending}
-                onPress={() => change(setText(edits, statement, before))}
+                onPress={({ target }) => {
+                  change(setText(edits, statement, before));
+                  // 이 버튼은 사라지므로 포커스를 입력칸으로 옮긴다.
+                  target.closest("li")?.querySelector("textarea")?.focus();
+                }}
               >
                 원래 문장으로
               </Button>
@@ -189,13 +212,29 @@ export function CanonicalEditor(props: Props) {
         문장을 고치거나 뺄 수 있어요. 출처와 원문은 바꿀 수 없어요.
       </p>
 
+      {isConflicted && latest && (
+        <Disclosure className={styles.card ?? ""}>
+          <TriggerButton slot="trigger" className={styles.source ?? ""}>
+            다른 곳에서 저장한 정본 보기
+            <DownIcon />
+          </TriggerButton>
+          <DisclosurePanel className={styles.other ?? ""}>
+            <CanonicalBody
+              doc={applyEdits(latest.run.report, latest.edits)}
+              nameOf={nameOf}
+              isConfirmed
+            />
+          </DisclosurePanel>
+        </Disclosure>
+      )}
+
       {doc.topics.length > 0 && (
         <Section title="정리한 내용">
           {doc.topics.map(({ title, statements }) => (
             <article key={title} className={styles.card}>
               <h3>{title}</h3>
               <ul className={styles.editList}>
-                {statements.map((s, index) => renderStatement(s, `문장 ${index + 1}`))}
+                {statements.map((s, index) => renderStatement(s, title, `문장 ${index + 1}`))}
               </ul>
             </article>
           ))}
@@ -208,9 +247,10 @@ export function CanonicalEditor(props: Props) {
             <article key={key} className={styles.card}>
               <h3>{title}</h3>
               <ul className={styles.editList}>
-                {positions.map((s, index) => renderStatement(s, `입장 ${index + 1}`))}
+                {positions.map((s, index) => renderStatement(s, title, `입장 ${index + 1}`))}
               </ul>
               <TextInput
+                group={title}
                 label="팀의 결론 (선택)"
                 value={conclusion}
                 isReadOnly={isPending}
@@ -226,7 +266,7 @@ export function CanonicalEditor(props: Props) {
         <Section title="다음에 확인할 질문">
           <div className={styles.card}>
             <ul className={styles.editList}>
-              {doc.questions.map((s, index) => renderStatement(s, `질문 ${index + 1}`))}
+              {doc.questions.map((s, index) => renderStatement(s, "", `질문 ${index + 1}`))}
             </ul>
           </div>
         </Section>
@@ -236,13 +276,18 @@ export function CanonicalEditor(props: Props) {
         {isConflicted && (
           <p role="alert">
             고치는 동안 다른 탭이나 기기에서 정본이 바뀌었어요. 저장하면 그쪽에서 저장한 초안은
-            사라져요. 확정한 판은 그대로 남아요.
+            사라져요. 확정한 판은 그대로 남아요.{latest && " 바뀐 내용은 맨 위에서 볼 수 있어요."}
           </p>
         )}
         {save.isError && !isConflicted && (
           <ErrorNotice error={save.error}>
             저장하지 못했어요. 고친 내용은 그대로 있으니 다시 시도해 주세요.
           </ErrorNotice>
+        )}
+        {!isValid && (
+          <p role="status">
+            비어 있거나 {MAX_TEXT_LENGTH.toLocaleString()}자가 넘는 칸이 있어 저장할 수 없어요.
+          </p>
         )}
         <div className={styles.toolbar}>
           <Button

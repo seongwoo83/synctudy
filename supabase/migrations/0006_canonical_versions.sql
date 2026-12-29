@@ -17,7 +17,16 @@ create table public.canonical_versions (
   run_id uuid not null references public.report_runs (id) on delete cascade,
   version integer not null check (version > 0),
   status text not null default 'draft' check (status in ('draft', 'confirmed')),
-  edits jsonb not null check (jsonb_typeof(edits) = 'object' and char_length(edits::text) <= 300000),
+  -- 형식이 틀린 채로 확정되면 지울 수도 없어 정본 화면이 계속 열리지 않는다.
+  edits jsonb not null check (
+    char_length(edits::text) <= 300000
+    and coalesce(jsonb_typeof(edits -> 'texts') = 'object', false)
+    and coalesce(jsonb_typeof(edits -> 'removed') = 'array', false)
+    and coalesce(jsonb_typeof(edits -> 'conclusions') = 'object', false)
+    and not jsonb_path_exists(edits, 'strict $.texts.* ? (@.type() != "string")')
+    and not jsonb_path_exists(edits, 'strict $.removed[*] ? (@.type() != "string")')
+    and not jsonb_path_exists(edits, 'strict $.conclusions.* ? (@.type() != "string")')
+  ),
   confirmed_by uuid references public.profiles (id) on delete set null,
   confirmed_at timestamptz,
   created_at timestamptz not null default now(),

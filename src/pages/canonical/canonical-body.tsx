@@ -6,7 +6,6 @@ import {
   type DocTopic,
   withoutRemoved,
 } from "@/features/canonical/edits";
-import { plainQuote } from "@/features/reports/report";
 import type { NameOf } from "@/features/reports/report-parts";
 import list from "@/shared/ui/list.module.scss";
 import { Section } from "@/shared/ui/page";
@@ -26,7 +25,7 @@ function Statements({ statements, nameOf, isMarked, isExpanded }: StatementsProp
     <ul className={styles.statements}>
       {statements.map((statement) => (
         <li key={statement.key}>
-          <p id={`${id}-${statement.key}`}>{plainQuote(statement.text)}</p>
+          <p id={`${id}-${statement.key}`}>{statement.text}</p>
           {statement.text !== statement.original && (
             <p className={styles.mark}>팀에서 고친 문장이에요.</p>
           )}

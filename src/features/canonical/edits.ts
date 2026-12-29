@@ -1,4 +1,5 @@
 import { z } from "zod/mini";
+import { plainQuote } from "@/features/reports/report";
 import type { Canonical, Statement } from "./canonical";
 
 /**
@@ -38,13 +39,13 @@ export type Doc = { topics: DocTopic[]; issues: DocIssue[]; questions: DocStatem
 /** AI가 만든 정본에 고친 부분을 합친다. 뺀 문장도 표시만 하고 남겨 둔다. */
 export function applyEdits({ topics, issues, questions }: Canonical, edits: Edits): Doc {
   const removed = new Set(edits.removed);
-  const convert = (statement: Statement, key: string): DocStatement => ({
-    ...statement,
-    key,
-    original: statement.text,
-    text: edits.texts[key] ?? statement.text,
-    isRemoved: removed.has(key),
-  });
+  const convert = (statement: Statement, key: string): DocStatement => {
+    // AI가 빠뜨려 원문을 그대로 넣은 문장에만 마크다운 기호가 있다.
+    const isQuote = statement.sources.some(({ quote }) => quote === statement.text);
+    const original = isQuote ? plainQuote(statement.text) : statement.text;
+    const text = edits.texts[key] ?? original;
+    return { ...statement, key, original, text, isRemoved: removed.has(key) };
+  };
   return {
     topics: topics.map(({ title, statements }, i) => ({
       title,

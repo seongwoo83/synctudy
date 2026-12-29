@@ -19,6 +19,8 @@ export function CanonicalSection({ teamId, sessionId, isOwner, submissions }: Pr
   const { canonical, state, requestStart } = useCanonical(teamId, sessionId);
   const { data: versions } = useQuery(versionsQuery(teamId, sessionId));
   const confirmed = versions?.find(({ status }) => status === "confirmed");
+  const isNewDraft = confirmed && canonical.data && confirmed.run.id !== canonical.data.id;
+  const note = confirmed && `${confirmed.version}판 확정${isNewDraft ? " 뒤에 나온 새 초안" : ""}`;
   if (!report.data) return null;
   const isReportOutdated = hasChanged(report.data, submissions);
   return (
@@ -31,7 +33,7 @@ export function CanonicalSection({ teamId, sessionId, isOwner, submissions }: Pr
       isOwner={isOwner}
       isReady={!isReportOutdated}
       submissions={submissions}
-      note={confirmed && `${confirmed.version}판 확정`}
+      note={note}
       onStart={requestStart}
     >
       각자 쓴 정리를 문서 하나로 모아요. 문장마다 누가 쓴 내용인지 원문이 붙어요.

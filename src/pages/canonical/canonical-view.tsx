@@ -66,18 +66,14 @@ export function CanonicalView(props: Props) {
     wasEditing.current = editing !== null;
   }, [editing]);
 
-  const editingRun =
-    editing && [latestRun, ...versions.map((v) => v.run)].find(({ id }) => id === editing.runId);
-  if (editing && editingRun) {
+  if (editing) {
     return (
       <Page title="정본 고치기" back={back}>
         <CanonicalEditor
           userId={userId}
           sessionId={sessionId}
-          run={editingRun}
           editing={editing}
-          original={current?.run.id === editingRun.id ? current.edits : NO_EDITS}
-          latestBase={latestBase}
+          latest={latest}
           nameOf={nameOf}
           save={save}
           onChange={setEditing}
@@ -97,7 +93,7 @@ export function CanonicalView(props: Props) {
   function startEditing() {
     save.reset();
     discard.reset();
-    setEditing({ runId: run.id, base: latestBase, edits });
+    setEditing({ run, base: latestBase, edits });
   }
 
   async function handleConfirm() {
@@ -146,13 +142,14 @@ export function CanonicalView(props: Props) {
       title="팀 정본"
       back={back}
       meta={
-        <p>
-          {status()}.{" "}
-          {isDraft
-            ? "이름을 누르면 근거가 된 원문을 볼 수 있어요. AI가 다듬은 문장은 원문과 뜻이 다를 수 있어요."
-            : "이름을 누르면 근거가 된 원문을 볼 수 있어요."}
-          {!past && isDraft && confirmed && ` 팀원에게는 확정한 ${confirmed.version}판이 보여요.`}
-        </p>
+        <>
+          <p>{status()}</p>
+          <p>
+            이름을 누르면 근거가 된 원문을 볼 수 있어요.
+            {isDraft && " AI가 다듬은 문장은 원문과 뜻이 다를 수 있어요."}
+            {!past && isDraft && confirmed && ` 팀원에게는 확정한 ${confirmed.version}판이 보여요.`}
+          </p>
+        </>
       }
     >
       <div className={styles.toolbar}>

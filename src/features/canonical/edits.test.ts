@@ -39,6 +39,17 @@ describe("edits", () => {
     });
   });
 
+  it("사람이 쓴 기호는 그대로 두고, 원문을 옮긴 문장의 마크다운만 정리한다", () => {
+    const texts = ["파이썬의 __init__", "> 0 이면 참", "2**3 은 8, 2**4 는 16"];
+    for (const text of texts) {
+      const doc = applyEdits(canonical, setText(NO_EDITS, first, text));
+      expect(doc.topics[0]?.statements[0]?.text).toBe(text);
+    }
+    const quoted = { text: "**힙**을 쓴다", sources: [{ author: "a", quote: "**힙**을 쓴다" }] };
+    const doc = applyEdits({ topics: [], issues: [], questions: [quoted] }, NO_EDITS);
+    expect(doc.questions[0]).toMatchObject({ text: "힙을 쓴다", original: "힙을 쓴다" });
+  });
+
   it("원래대로 되돌리면 고친 기록이 남지 않는다", () => {
     const edited = setRemoved(setText(NO_EDITS, first, "다른 말"), first.key, true);
     const restored = setRemoved(setText(edited, first, first.original), first.key, false);
@@ -68,7 +79,7 @@ describe("edits", () => {
 });
 
 it("마크다운으로 내보낸다", () => {
-  const edits = setConclusion(setRemoved(NO_EDITS, "q0", true), "0", "스레드마다 하나다");
+  const edits = setConclusion(setRemoved(NO_EDITS, "q0", true), "0", "스레드마다 하나다\n1. A & B");
   const names: Record<string, string> = { a: "민준", b: "서연", c: "지호" };
   const markdown = toMarkdown({
     title: "2회차 #스레드",
@@ -99,7 +110,11 @@ it("마크다운으로 내보낸다", () => {
 - 하나다 [민준]
 - 여럿이다 [지호]
 
-**팀의 결론:** 스레드마다 하나다
+**팀의 결론**
+
+> 스레드마다 하나다
+>
+> 1\\. A \\& B
 `);
   expect(fileName("1/2회차: 메모리?")).toBe("1 2회차 메모리 팀 정본.md");
 });

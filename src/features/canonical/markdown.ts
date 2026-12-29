@@ -1,13 +1,22 @@
-import { plainQuote } from "@/features/reports/report";
 import { authorsOf, isDisputed, splitTopics } from "./canonical";
 import { type Doc, type DocStatement, type DocTopic, withoutRemoved } from "./edits";
 
-/** 문장에 있는 기호가 서식으로 바뀌지 않게 한다. 줄바꿈은 목록이 끊기지 않게 공백으로 바꾼다. */
+/** 한 줄로 만들고, 글자로 쓴 기호가 서식으로 바뀌지 않게 한다. */
 function escapeText(text: string): string {
   return text
     .replace(/\s+/g, " ")
-    .replace(/[\\`*_[\]<>~|#]/g, "\\$&")
-    .trim();
+    .trim()
+    .replace(/[\\`*_[\]<>~|#&]/g, "\\$&")
+    .replace(/^([-+])/, "\\$1")
+    .replace(/^(\d+)([.)])/, "$1\\$2");
+}
+
+/** 결론은 여러 줄일 수 있어 인용 블록으로 줄을 살린다. */
+function quoteLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .flatMap((line, index) => [...(index > 0 ? [">"] : []), `> ${escapeText(line)}`]);
 }
 
 type Options = { title: string; status: string; doc: Doc; nameOf: (author: string) => string };
@@ -18,7 +27,7 @@ export function toMarkdown({ title, status, doc: rawDoc, nameOf }: Options): str
   const { shared, single } = splitTopics(doc);
 
   const line = (statement: DocStatement) =>
-    `- ${escapeText(plainQuote(statement.text))} [${authorsOf(statement).map(nameOf).map(escapeText).join(", ")}]`;
+    `- ${escapeText(statement.text)} [${authorsOf(statement).map(nameOf).map(escapeText).join(", ")}]`;
   const topicLines = (topics: DocTopic[]) =>
     topics.flatMap(({ title: topic, statements }) => [
       `### ${escapeText(topic)}`,
@@ -43,7 +52,9 @@ export function toMarkdown({ title, status, doc: rawDoc, nameOf }: Options): str
         "",
         ...issue.positions.map(line),
         ...(issue.positions.length > 0 ? [""] : []),
-        issue.conclusion ? `**팀의 결론:** ${escapeText(issue.conclusion)}` : "아직 결론이 없어요.",
+        ...(issue.conclusion
+          ? ["**팀의 결론**", "", ...quoteLines(issue.conclusion)]
+          : ["아직 결론이 없어요."]),
         "",
       ]),
     ),
