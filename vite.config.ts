@@ -29,6 +29,12 @@ export default defineConfig({
       },
     },
   },
+  server: {
+    // Nitro를 붙이면 기본 포트가 3000으로 바뀐다. 로그인 후 돌아올 주소로 5173만 등록되어 있어 고정한다.
+    port: 5173,
+    // 5173을 이미 쓰고 있으면 다른 포트로 넘어가지 않고 오류로 알린다.
+    strictPort: true,
+  },
   nitro: { serverDir: "./server" },
   resolve: {
     // tsconfig.app.json의 paths(@/*)를 그대로 사용한다.
