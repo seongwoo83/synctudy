@@ -2,18 +2,24 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { FatalError, RetryableError } from "workflow";
 import { z } from "zod";
+import { reportSchema } from "../../src/features/reports/report.ts";
+import { analysisSchema, buildPrompt, SYSTEM_PROMPT, verifyAnalysis } from "./analysis.ts";
 import {
-  type Analysis,
-  analysisSchema,
-  buildPrompt,
-  SYSTEM_PROMPT,
-  verifyAnalysis,
-} from "./analysis.ts";
+  buildCanonicalPrompt,
+  CANONICAL_PROMPT,
+  canonicalDraftSchema,
+  currentConflicts,
+  verifyCanonical,
+} from "./canonical.ts";
 import { anthropicApiKey } from "./env.ts";
-import { numberSentences } from "./sentences.ts";
+import { numberSentences, type Sentence } from "./sentences.ts";
 import { adminDb } from "./supabase.ts";
 
-const runSchema = z.object({ session_id: z.string(), model: z.string() });
+const runSchema = z.object({
+  session_id: z.string(),
+  kind: z.enum(["report", "canonical"]),
+  model: z.string(),
+});
 const submissionsSchema = z.array(
   z.object({ id: z.string(), author_id: z.string(), body: z.string(), updated_at: z.string() }),
 );
@@ -62,18 +68,20 @@ function toReportError(error: unknown): ReportError {
   return new ReportError("ai_error", true);
 }
 
-async function askClaude(model: string, prompt: string) {
+type Question<T extends z.ZodType> = { system: string; prompt: string; schema: T };
+
+async function askClaude<T extends z.ZodType>(model: string, question: Question<T>) {
   // 다시 시도하는 일은 워크플로가 맡는다. 한 단계가 서버 제한(300초)을 넘지 않게 먼저 끊는다.
   const client = new Anthropic({ apiKey: anthropicApiKey(), maxRetries: 0, timeout: 240_000 });
   // 형식만 넘긴다. SDK의 자동 해석을 쓰면 잘린 응답에서 stop_reason을 보기 전에 오류가 난다.
-  const { type, schema } = zodOutputFormat(analysisSchema);
+  const { type, schema } = zodOutputFormat(question.schema);
   const message = await client.messages
     .stream(
       {
         model,
         max_tokens: 32_000,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: prompt }],
+        system: question.system,
+        messages: [{ role: "user", content: question.prompt }],
         output_config: { format: { type, schema } },
       },
       { signal: AbortSignal.timeout(240_000) },
@@ -88,8 +96,7 @@ async function askClaude(model: string, prompt: string) {
     throw new ReportError("too_long", false);
   }
   const text = message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
-  const analysis: Analysis = analysisSchema.parse(JSON.parse(text));
-  return { analysis, usage: message.usage };
+  return { answer: question.schema.parse(JSON.parse(text)), usage: message.usage };
 }
 
 /** 끝내 실패하면 화면에 보여줄 이유로 남긴다. */
@@ -102,7 +109,37 @@ async function recordError(runId: string, code: ErrorCode): Promise<void> {
     .eq("status", "running");
 }
 
-/** 정리를 읽어 AI로 비교하고, 확인된 인용만 저장한다. */
+async function makeReport(model: string, sentences: Sentence[], authors: string[]) {
+  const { answer, usage } = await askClaude(model, {
+    system: SYSTEM_PROMPT,
+    prompt: buildPrompt(sentences),
+    schema: analysisSchema,
+  });
+  return { result: verifyAnalysis(answer, sentences, authors), usage };
+}
+
+async function makeCanonical(model: string, sentences: Sentence[], sessionId: string) {
+  const { data, error } = await adminDb()
+    .from("report_runs")
+    .select("report")
+    .eq("session_id", sessionId)
+    .eq("kind", "report")
+    .eq("status", "succeeded")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  if (error) throw new Error(`report_runs ${error.code}`);
+  const conflicts = currentConflicts(reportSchema.parse(data.report), sentences);
+
+  const { answer, usage } = await askClaude(model, {
+    system: CANONICAL_PROMPT,
+    prompt: buildCanonicalPrompt(sentences, conflicts),
+    schema: canonicalDraftSchema,
+  });
+  return { result: verifyCanonical(answer, sentences, conflicts), usage };
+}
+
+/** 정리를 읽어 AI로 리포트나 정본을 만들고, 확인된 인용만 저장한다. */
 export async function analyze(runId: string): Promise<void> {
   "use step";
 
@@ -112,7 +149,7 @@ export async function analyze(runId: string): Promise<void> {
     .update({ status: "running" })
     .eq("id", runId)
     .in("status", ["queued", "running"])
-    .select("session_id, model")
+    .select("session_id, kind, model")
     .maybeSingle();
   if (started.error) throw new Error(`report_runs ${started.error.code}`);
   // 이미 끝났거나 회차가 삭제됐다.
@@ -132,12 +169,14 @@ export async function analyze(runId: string): Promise<void> {
     const sentences = numberSentences(
       submissions.map(({ author_id, body }) => ({ author: author_id, body })),
     );
-    const { analysis, usage } = await askClaude(run.model, buildPrompt(sentences));
-    const report = verifyAnalysis(
-      analysis,
-      sentences,
-      submissions.map(({ author_id }) => author_id),
-    );
+    const { result: report, usage } =
+      run.kind === "canonical"
+        ? await makeCanonical(run.model, sentences, run.session_id)
+        : await makeReport(
+            run.model,
+            sentences,
+            submissions.map(({ author_id }) => author_id),
+          );
     if (!report) throw new ReportError("unverified", true);
     result = {
       status: "succeeded",

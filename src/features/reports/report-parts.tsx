@@ -10,7 +10,7 @@ const RELATIONS = {
   unclear: "확인이 필요해요",
 };
 
-function Quote({ name, quote }: { name: string; quote: string }) {
+export function Quote({ name, quote }: { name: string; quote: string }) {
   return (
     <figure className={styles.quote}>
       <figcaption>{name}</figcaption>

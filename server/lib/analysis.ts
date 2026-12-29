@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Report } from "../../src/features/reports/report.ts";
 import type { Sentence } from "./sentences.ts";
 
-const quote = z.object({
+/** AI가 근거를 적는 형식 */
+export const citationSchema = z.object({
   sentence_id: z.string().describe("인용한 문장의 번호. 예: P1-12"),
   quote: z.string().describe("그 문장에서 그대로 복사한 부분"),
 });
@@ -13,7 +14,7 @@ export const analysisSchema = z.object({
     z.object({
       name: z.string().describe("원문에 나온 용어로 쓴 개념 이름"),
       mentions: z.array(
-        quote.extend({
+        citationSchema.extend({
           unsure: z.boolean().describe("본인이 모르겠다거나 의문이라고 직접 쓴 경우에만 true"),
         }),
       ),
@@ -23,8 +24,8 @@ export const analysisSchema = z.object({
     z.object({
       concept: z.string().describe("concepts에 있는 개념 이름"),
       relation: z.enum(["conflict", "complementary", "unclear"]),
-      a: quote,
-      b: quote,
+      a: citationSchema,
+      b: citationSchema,
       note: z.string().describe("무엇이 다른지 한 문장"),
     }),
   ),
@@ -67,9 +68,25 @@ function normalize(text: string): string {
     .trim();
 }
 
+export type Citation = z.infer<typeof citationSchema>;
+export type Source = { author: string; quote: string };
+
 /**
- * 인용이 표시된 번호의 문장에 실제로 있는지 확인하고, 없으면 그 항목을 버린다.
+ * 인용이 표시된 번호의 문장에 실제로 있는지 확인하는 함수를 만든다. 없으면 null을 돌려준다.
  * 일부만 잘라 인용하면 "공유하지 않는다"가 "공유"로 보일 수 있어, 결과에는 원문 문장 전체를 넣는다.
+ */
+export function citationChecker(sentences: Sentence[]): (item: Citation) => Source | null {
+  const byId = new Map(sentences.map((sentence) => [sentence.id, sentence]));
+  return (item) => {
+    const sentence = byId.get(item.sentence_id.replace(/[[\]\s]/g, ""));
+    const quoted = normalize(item.quote);
+    if (!sentence || quoted.length < 2 || !normalize(sentence.text).includes(quoted)) return null;
+    return { author: sentence.author, quote: sentence.text };
+  };
+}
+
+/**
+ * 원문에서 확인되지 않은 인용을 버리고 작성자를 붙인다.
  * @returns 믿을 만한 결과가 남지 않으면 null
  */
 export function verifyAnalysis(
@@ -77,14 +94,7 @@ export function verifyAnalysis(
   sentences: Sentence[],
   authors: string[],
 ): Report | null {
-  const byId = new Map(sentences.map((sentence) => [sentence.id, sentence]));
-
-  function check(item: { sentence_id: string; quote: string }) {
-    const sentence = byId.get(item.sentence_id.replace(/[[\]\s]/g, ""));
-    const quoted = normalize(item.quote);
-    if (!sentence || quoted.length < 2 || !normalize(sentence.text).includes(quoted)) return null;
-    return { author: sentence.author, quote: sentence.text };
-  }
+  const check = citationChecker(sentences);
 
   let total = 0;
   let kept = 0;
