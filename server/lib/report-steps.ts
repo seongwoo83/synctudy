@@ -32,6 +32,7 @@ type ErrorCode =
   | "timed_out"
   | "save_failed"
   | "too_long"
+  | "output_limit"
   | "unverified";
 
 /** 오류 메시지에 원문이 섞이지 않도록 정해진 코드만 남긴다. */
@@ -68,7 +69,13 @@ function toReportError(error: unknown): ReportError {
   return new ReportError("ai_error", true);
 }
 
-type Question<T extends z.ZodType> = { system: string; prompt: string; schema: T };
+type Question<T extends z.ZodType> = {
+  system: string;
+  prompt: string;
+  schema: T;
+  /** AI가 답하기 전에 생각하는 정도. 정하지 않으면 모델의 기본값(medium)을 쓴다. */
+  effort?: "low";
+};
 
 async function askClaude<T extends z.ZodType>(model: string, question: Question<T>) {
   // 다시 시도하는 일은 워크플로가 맡는다. 한 단계가 서버 제한(300초)을 넘지 않게 먼저 끊는다.
@@ -79,20 +86,19 @@ async function askClaude<T extends z.ZodType>(model: string, question: Question<
     .stream(
       {
         model,
-        max_tokens: 32_000,
+        // 생각하는 데 쓴 토큰도 포함된다. 모자라면 답을 쓰기도 전에 끝난다.
+        max_tokens: 64_000,
         system: question.system,
         messages: [{ role: "user", content: question.prompt }],
-        output_config: { format: { type, schema } },
+        output_config: { format: { type, schema }, effort: question.effort },
       },
       { signal: AbortSignal.timeout(240_000) },
     )
     .finalMessage();
 
   if (message.stop_reason === "refusal") throw new ReportError("ai_refused", false);
-  if (
-    message.stop_reason === "max_tokens" ||
-    message.stop_reason === "model_context_window_exceeded"
-  ) {
+  if (message.stop_reason === "max_tokens") throw new ReportError("output_limit", false);
+  if (message.stop_reason === "model_context_window_exceeded") {
     throw new ReportError("too_long", false);
   }
   const text = message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
@@ -135,6 +141,8 @@ async function makeCanonical(model: string, sentences: Sentence[], sessionId: st
     system: CANONICAL_PROMPT,
     prompt: buildCanonicalPrompt(sentences, conflicts),
     schema: canonicalDraftSchema,
+    // 문장이 많으면 생각하는 데만 수만 토큰을 쓰기도 한다. 비교해 보니 줄여도 품질은 비슷했다.
+    effort: "low",
   });
   return { result: verifyCanonical(answer, sentences, conflicts), usage };
 }
