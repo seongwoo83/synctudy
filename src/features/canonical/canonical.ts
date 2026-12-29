@@ -18,31 +18,32 @@ export const canonicalSchema = z.object({
 
 export type Canonical = z.infer<typeof canonicalSchema>;
 export type Statement = z.infer<typeof statementSchema>;
-export type Topic = Canonical["topics"][number];
 
 export function authorsOf({ sources }: Statement): string[] {
   return [...new Set(sources.map(({ author }) => author))];
 }
 
+type Issues = { issues: { positions: Statement[] }[] };
+
 /** 설명이 갈리는 내용과 같은 원문을 근거로 쓴 문장인지. 합의된 내용처럼 보이지 않게 표시한다. */
-export function isDisputed({ issues }: Canonical, { sources }: Statement): boolean {
+export function isDisputed({ issues }: Issues, { sources }: Statement): boolean {
   const disputed = issues.flatMap(({ positions }) => positions.flatMap((p) => p.sources));
   return sources.some(({ author, quote }) =>
     disputed.some((source) => source.author === author && source.quote === quote),
   );
 }
 
-function filterTopics(topics: Topic[], keep: (statement: Statement) => boolean): Topic[] {
-  return topics
-    .map(({ title, statements }) => ({ title, statements: statements.filter(keep) }))
-    .filter(({ statements }) => statements.length > 0);
-}
+type TopicOf<S extends Statement> = { title: string; statements: S[] };
 
 /** 여러 사람이 쓴 내용과 한 사람만 쓴 내용을 AI에게 묻지 않고 출처로 나눈다. */
-export function splitTopics({ topics }: Canonical): { shared: Topic[]; single: Topic[] } {
-  const isShared = (statement: Statement) => authorsOf(statement).length > 1;
+export function splitTopics<S extends Statement>({ topics }: { topics: TopicOf<S>[] }) {
+  const isShared = (statement: S) => authorsOf(statement).length > 1;
+  const filterTopics = (keep: (statement: S) => boolean): TopicOf<S>[] =>
+    topics
+      .map(({ title, statements }) => ({ title, statements: statements.filter(keep) }))
+      .filter(({ statements }) => statements.length > 0);
   return {
-    shared: filterTopics(topics, isShared),
-    single: filterTopics(topics, (statement) => !isShared(statement)),
+    shared: filterTopics(isShared),
+    single: filterTopics((statement) => !isShared(statement)),
   };
 }

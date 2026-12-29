@@ -20,7 +20,7 @@
   gap: 0.75rem;
 }
 
-.disputed {
+.mark {
   font-size: 0.9375rem;
   font-weight: 700;
 }
@@ -61,4 +61,109 @@
   display: grid;
   gap: 0.5rem;
   padding-top: 0.25rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.conclusion {
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--bg);
+
+  h4 {
+    margin-bottom: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  p {
+    white-space: pre-wrap;
+  }
+}
+
+.newRun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+// ── 고치기 ──
+
+.editList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.editItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.input {
+  // 카드 위에 놓이므로 카드와 구분되는 배경을 쓴다.
+  --field: var(--bg);
+
+  field-sizing: content;
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.removed {
+  text-decoration: line-through;
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+// 문장이 많아도 언제든 저장할 수 있게 화면 아래에 붙여 둔다.
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+// 다른 곳에서 저장한 정본. 카드 안에 카드가 놓이므로 바탕을 바꿔 구분한다.
+.other {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  .card {
+    padding: 1rem;
+    background: var(--bg);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

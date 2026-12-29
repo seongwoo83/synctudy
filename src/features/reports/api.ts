@@ -20,10 +20,11 @@ const savedSchema = z.object({
   sources: z.array(z.object({ id: z.string(), updated_at: z.string() })),
 });
 const savedReportSchema = z.extend(savedSchema, { report: reportSchema });
-const savedCanonicalSchema = z.extend(savedSchema, { report: canonicalSchema });
+export const savedCanonicalSchema = z.extend(savedSchema, { report: canonicalSchema });
 
 export type ReportRun = z.infer<typeof runSchema>;
 export type Saved = z.infer<typeof savedSchema>;
+export type SavedCanonical = z.infer<typeof savedCanonicalSchema>;
 
 const isId = (value: string) => z.guid().safeParse(value).success;
 

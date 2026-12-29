@@ -55,6 +55,8 @@ type Props = {
   /** 만들 조건을 갖췄는지 */
   isReady: boolean;
   submissions: Submission[];
+  /** 만든 시각 뒤에 붙는 상태 */
+  note?: string;
   onStart: () => void;
   /** 아직 만들지 않았을 때의 설명 */
   children: ReactNode;
@@ -105,7 +107,7 @@ export function RunSection(props: Props) {
             <span className={list.title}>{link.label}</span>
             <br />
             <span className={list.sub}>
-              {formatTime(saved.data.finished_at)}에 만듦
+              {formatTime(saved.data.finished_at)}에 만듦{props.note && ` · ${props.note}`}
               {hasChanged(saved.data, submissions) && " · 이후 바뀐 정리가 있어요"}
             </span>
           </span>
