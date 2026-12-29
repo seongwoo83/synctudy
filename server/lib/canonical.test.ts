@@ -73,6 +73,50 @@ describe("verifyCanonical", () => {
     expect(result?.issues.map(({ title }) => title)).toEqual(["힙 공유"]);
   });
 
+  it("AI가 찾은 쟁점의 양쪽을 묶은 문장도 뺀다", () => {
+    const merged = { text: "스레드는 힙을 쓴다.", sources: [heapA, heapB] };
+    const issue = {
+      title: "힙 공유",
+      positions: [
+        { text: "공유한다.", sources: [heapA] },
+        { text: "따로 가진다.", sources: [heapB] },
+      ],
+    };
+    const result = verify(
+      { topics: [{ title: "교착", statements: [lock, merged] }], issues: [issue] },
+      [],
+    );
+    expect(result?.topics[0]?.statements.map(({ text }) => text)).toEqual([lock.text]);
+  });
+
+  it("한 입장이 충돌하는 두 문장을 함께 근거로 들면 원문으로 바꾼다", () => {
+    const result = verify({
+      topics: [{ title: "교착", statements: [lock, { ...lock, text: "조건이 있다." }] }],
+      issues: [
+        {
+          title: "힙 공유",
+          positions: [
+            { text: "힙을 쓴다.", sources: [heapA, heapB] },
+            { text: "따로 가진다.", sources: [heapB] },
+          ],
+        },
+      ],
+    });
+    expect(result?.issues.map(({ title }) => title)).toEqual(["힙"]);
+  });
+
+  it("숫자는 표기가 달라도 값이 같으면 인정한다", () => {
+    const statements = ["네 가지다.", "4가지다.", "다섯 가지다."].map((text) => ({
+      text,
+      sources: [lockA],
+    }));
+    const result = verify({ topics: [{ title: "교착", statements }] }, []);
+    expect(result?.topics[0]?.statements.map(({ text }) => text)).toEqual([
+      "네 가지다.",
+      "4가지다.",
+    ]);
+  });
+
   it("절반 이상이 틀리면 결과 전체를 쓰지 않는다", () => {
     const bad = { text: "지어낸 문장이다.", sources: [cite("P1-1", "없는 말")] };
     expect(verify({ topics: [{ title: "교착", statements: [lock, bad] }] })).toBeNull();
@@ -94,6 +138,8 @@ it("리포트의 충돌 가운데 지금 정리에 남아 있는 것만 번호�
   };
   const conflicts = currentConflicts(report, sentences);
   expect(conflicts).toEqual([conflict]);
+  const unclear = { ...report, differences: [{ ...difference, relation: "unclear" as const }] };
+  expect(currentConflicts(unclear, sentences)).toEqual([conflict]);
   const prompt = buildCanonicalPrompt(sentences, conflicts);
   expect(prompt).toContain("<conflicts>\n[P1-1] / [P2-1]\n</conflicts>");
   expect(prompt).not.toContain("user-");

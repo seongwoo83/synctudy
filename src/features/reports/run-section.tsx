@@ -14,7 +14,7 @@ import { hasChanged, type RunState, reasonFor } from "./use-run";
 type NoticeProps = { state: RunState; isOwner: boolean };
 
 /** 만드는 중이거나 실패했을 때의 안내. 실패는 다시 만들 수 있는 운영자에게만 알린다. */
-export function RunNotice({ state: { run, start, isMaking }, isOwner }: NoticeProps) {
+export function RunNotice({ state: { run, start, isMaking, isBlocked }, isOwner }: NoticeProps) {
   if (isMaking) {
     return (
       <p role="status" className={list.empty}>
@@ -23,6 +23,13 @@ export function RunNotice({ state: { run, start, isMaking }, isOwner }: NoticePr
     );
   }
   if (!isOwner) return null;
+  if (isBlocked) {
+    return (
+      <p role="status" className={list.empty}>
+        같은 회차의 리포트나 정본을 만들고 있어요. 끝나면 시작할 수 있어요.
+      </p>
+    );
+  }
   if (start.error) {
     return (
       <ErrorNotice>
@@ -90,7 +97,8 @@ export function RunSection(props: Props) {
       }
     >
       {saved.isPending && <Loading />}
-      <RunNotice state={state} isOwner={isOwner} />
+      {/* 이미 만든 결과가 있으면 다른 결과를 만드는 중이라는 안내는 필요 없다. */}
+      {!(saved.data && state.isBlocked) && <RunNotice state={state} isOwner={isOwner} />}
       {saved.data && (
         <Link to={link.to} className={list.row}>
           <span className={list.main}>

@@ -45,16 +45,19 @@ export function useRun(
 
   // 다른 탭에서 시작한 실행이 보이거나 끝나면 이전 오류 안내를 지운다.
   const { reset } = start;
-  const runState = `${run.data?.id}:${run.data?.status}`;
+  const runState = [run.data, other.data].map((r) => `${r?.id}:${r?.status}`).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: runState가 바뀔 때만 지운다.
   useEffect(() => reset(), [runState, reset]);
 
   const isMaking = start.isPending || isActive(run.data);
+  const isBlocked = isActive(other.data);
   return {
     run,
     start,
     isMaking,
-    canStart: !isMaking && !isActive(other.data) && !run.isPending && savedId !== undefined,
+    /** 같은 회차의 다른 결과(리포트 ↔ 정본)를 만드는 중 */
+    isBlocked,
+    canStart: !isMaking && !isBlocked && !run.isPending && savedId !== undefined,
   };
 }
 
@@ -72,8 +75,9 @@ const REASONS: Record<string, string> = {
   not_allowed: "운영자만 만들 수 있어요.",
   already_running: "이 회차의 리포트나 정본을 이미 만들고 있어요. 잠시만 기다려 주세요.",
   no_report: "비교 리포트를 먼저 만들어 주세요.",
+  report_outdated: "바뀐 정리가 있어요. 비교 리포트를 다시 만든 뒤 정본을 만들어 주세요.",
   not_enough_submissions: "정리가 2개 이상 있어야 비교할 수 있어요.",
-  too_long: "정리가 너무 길어 한 번에 비교할 수 없어요.",
+  too_long: "정리가 너무 길어 한 번에 처리할 수 없어요.",
   daily_limit: "오늘 만들 수 있는 횟수(5번)를 모두 썼어요. 내일 다시 만들어 주세요.",
   daily_limit_user: "오늘 만들 수 있는 횟수(10번)를 모두 썼어요. 내일 다시 만들어 주세요.",
   daily_limit_service:

@@ -16,6 +16,7 @@ const REJECTIONS: Record<string, number> = {
   already_running: 409,
   not_enough_submissions: 409,
   no_report: 409,
+  report_outdated: 409,
   too_long: 409,
   daily_limit: 429,
   daily_limit_user: 429,

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
 import { Button as TriggerButton } from "react-aria-components/Button";
 import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { useParams } from "react-router";
@@ -12,6 +13,7 @@ import {
   type Topic,
 } from "@/features/canonical/canonical";
 import { useCanonical } from "@/features/canonical/use-canonical";
+import { reportQuery } from "@/features/reports/api";
 import { plainQuote } from "@/features/reports/report";
 import { type NameOf, Quote } from "@/features/reports/report-parts";
 import { RunNotice } from "@/features/reports/run-section";
@@ -30,22 +32,26 @@ type StatementsProps = {
   statements: Statement[];
   nameOf: NameOf;
   isMarked?: (statement: Statement) => boolean;
+  /** 원문을 처음부터 펼쳐 둔다. */
+  isExpanded?: boolean;
 };
 
 /** 문장과 출처. 이름을 누르면 원문이 펼쳐진다. */
-function Statements({ statements, nameOf, isMarked }: StatementsProps) {
+function Statements({ statements, nameOf, isMarked, isExpanded = false }: StatementsProps) {
+  const id = useId();
   const namesOf = (statement: Statement) => authorsOf(statement).map(nameOf).join(", ");
   return (
     <ul className={styles.statements}>
-      {statements.map((statement) => (
+      {statements.map((statement, index) => (
         <li key={statement.text}>
-          <p>{plainQuote(statement.text)}</p>
+          <p id={`${id}-${index}`}>{plainQuote(statement.text)}</p>
           {isMarked?.(statement) && (
             <p className={styles.disputed}>다른 설명도 있어요. 아래 갈리는 내용을 확인해 주세요.</p>
           )}
-          <Disclosure>
+          <Disclosure defaultExpanded={isExpanded}>
             <TriggerButton
               slot="trigger"
+              aria-describedby={`${id}-${index}`}
               aria-label={`출처: ${namesOf(statement)}`}
               className={styles.source ?? ""}
             >
@@ -66,9 +72,14 @@ function Statements({ statements, nameOf, isMarked }: StatementsProps) {
   );
 }
 
-type TopicsProps = { topics: Topic[]; canonical: Canonical; nameOf: NameOf };
+type TopicsProps = {
+  topics: Topic[];
+  canonical: Canonical;
+  nameOf: NameOf;
+  isExpanded?: boolean;
+};
 
-function Topics({ topics, canonical, nameOf }: TopicsProps) {
+function Topics({ topics, canonical, nameOf, isExpanded }: TopicsProps) {
   return topics.map(({ title, statements }) => (
     <article key={title} className={styles.card}>
       <h3>{title}</h3>
@@ -76,6 +87,7 @@ function Topics({ topics, canonical, nameOf }: TopicsProps) {
         statements={statements}
         nameOf={nameOf}
         isMarked={(statement) => isDisputed(canonical, statement)}
+        isExpanded={isExpanded}
       />
     </article>
   ));
@@ -90,7 +102,10 @@ function CanonicalBody({ canonical, nameOf }: { canonical: Canonical; nameOf: Na
         {shared.length === 0 && (
           <p className={list.empty}>두 사람 이상이 같은 내용을 쓴 부분을 찾지 못했어요.</p>
         )}
-        <Topics topics={shared} canonical={canonical} nameOf={nameOf} />
+        {shared.length > 0 && (
+          <p>AI가 같은 내용이라고 본 문장이에요. 정말 같은 뜻인지 원문과 함께 확인해 주세요.</p>
+        )}
+        <Topics topics={shared} canonical={canonical} nameOf={nameOf} isExpanded />
       </Section>
 
       {single.length > 0 && (
@@ -132,6 +147,7 @@ export function CanonicalPage() {
   const session = useQuery(sessionQuery(teamId, sessionId));
   const members = useQuery(membersQuery(teamId));
   const submissions = useQuery(submissionsQuery(teamId, sessionId));
+  const report = useQuery(reportQuery(teamId, sessionId));
   const { canonical, state, requestStart } = useCanonical(teamId, sessionId);
 
   const back = {
@@ -176,6 +192,23 @@ export function CanonicalPage() {
   const nameOf: NameOf = (author) =>
     names.has(author) ? (names.get(author) ?? "이름 없음") : "팀을 나간 멤버";
   const changed = submissions.data !== undefined && hasChanged(canonical.data, submissions.data);
+  const isReportOutdated =
+    !report.data || !submissions.data || hasChanged(report.data, submissions.data);
+  const hasNewReport =
+    !!report.data && new Date(report.data.finished_at) > new Date(canonical.data.finished_at);
+
+  function staleNotice(): string | null {
+    if (changed && isReportOutdated) {
+      return isOwner
+        ? "정본을 만든 뒤 바뀐 정리가 있어요. 비교 리포트를 다시 만들면 정본도 다시 만들 수 있어요."
+        : "정본을 만든 뒤 바뀐 정리가 있어요.";
+    }
+    if (changed || hasNewReport) {
+      return `정본을 만든 뒤 비교 리포트가 새로 나왔어요. ${isOwner ? "" : "운영자가 "}다시 만들면 반영돼요.`;
+    }
+    return null;
+  }
+  const notice = state.isMaking ? null : staleNotice();
 
   return (
     <Page
@@ -189,21 +222,14 @@ export function CanonicalPage() {
       }
       action={
         isOwner && (
-          <Button isDisabled={!state.canStart} onPress={requestStart}>
+          <Button isDisabled={!state.canStart || isReportOutdated} onPress={requestStart}>
             다시 만들기
           </Button>
         )
       }
     >
       <RunNotice state={state} isOwner={isOwner} />
-      {changed && !state.isMaking && (
-        <p className={list.empty}>
-          정본을 만든 뒤 바뀐 정리가 있어요.
-          {isOwner
-            ? " 비교 리포트를 먼저 다시 만들고 정본을 만들면 바뀐 내용까지 비교해 반영돼요."
-            : " 운영자가 다시 만들면 반영돼요."}
-        </p>
-      )}
+      {notice && <p className={list.empty}>{notice}</p>}
       <CanonicalBody canonical={canonical.data.report} nameOf={nameOf} />
     </Page>
   );

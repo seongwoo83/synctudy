@@ -6,7 +6,9 @@
 -- - 하루 횟수는 리포트와 정본을 합쳐서 센다. 회차마다 둘 중 하나만 실행할 수 있다.
 -- - 여기에는 AI가 만든 초안만 저장한다. 사람이 고치고 확정한 정본은 다음 마이그레이션에서 따로 둔다.
 -- - 이미 있는 행은 모두 리포트로 남는다.
--- - Supabase SQL Editor 또는 supabase CLI로 0004 다음에 한 번만 적용한다.
+-- - Supabase SQL Editor 또는 supabase CLI로 0004 다음에 한 번만 적용한다. 새 화면을 배포하기 전에 적용해야 한다.
+
+begin;
 
 alter table public.report_runs
   add column kind text not null default 'report' check (kind in ('report', 'canonical'));
@@ -30,6 +32,7 @@ declare
   v_team_runs bigint;
   v_user_runs bigint;
   v_all_runs bigint;
+  v_sources jsonb;
   v_run_id uuid;
 begin
   -- 운영자가 아니면 회차가 있는지도 알려주지 않는다.
@@ -68,12 +71,26 @@ begin
     raise exception 'too_long' using errcode = 'P0001';
   end if;
 
-  -- 정본은 리포트에서 찾은 의견 차이를 참고해 만든다.
-  if p_kind = 'canonical' and not exists (
-    select 1 from public.report_runs
-    where session_id = p_session_id and kind = 'report' and status = 'succeeded'
-  ) then
-    raise exception 'no_report' using errcode = 'P0001';
+  -- 정본은 리포트에서 찾은 의견 차이를 참고해 만든다. 리포트를 만든 뒤 정리가 바뀌었으면
+  -- 새로 생긴 의견 차이가 빠지므로 리포트부터 다시 만들게 한다.
+  if p_kind = 'canonical' then
+    select r.sources into v_sources
+    from public.report_runs r
+    where r.session_id = p_session_id and r.kind = 'report' and r.status = 'succeeded'
+    order by r.created_at desc
+    limit 1;
+    if v_sources is null then
+      raise exception 'no_report' using errcode = 'P0001';
+    end if;
+    if jsonb_array_length(v_sources) <> v_count or exists (
+      select 1 from public.submissions b
+      where b.session_id = p_session_id and not exists (
+        select 1 from jsonb_array_elements(v_sources) e
+        where (e ->> 'id')::uuid = b.id and (e ->> 'updated_at')::timestamptz = b.updated_at
+      )
+    ) then
+      raise exception 'report_outdated' using errcode = 'P0001';
+    end if;
   end if;
 
   -- 시작하지 못한 실행은 비용이 들지 않았으므로 세지 않는다.
@@ -105,3 +122,5 @@ $$;
 revoke execute on function public.start_report_run(uuid, uuid, text, text)
   from public, anon, authenticated;
 grant execute on function public.start_report_run(uuid, uuid, text, text) to service_role;
+
+commit;
