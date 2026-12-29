@@ -4,6 +4,7 @@ import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { Heading } from "react-aria-components/Heading";
 import { useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { CanonicalSection } from "@/features/canonical/canonical-section";
 import { ReportSection } from "@/features/reports/report-section";
 import { type Submission, sessionQuery, submissionsQuery } from "@/features/sessions/api";
 import { MySubmission } from "@/features/sessions/my-submission";
@@ -132,6 +133,13 @@ export function SessionPage() {
       <SubmissionStatus members={members.data} authorIds={authorIds} myId={myId} />
 
       <ReportSection
+        teamId={teamId}
+        sessionId={sessionId}
+        isOwner={membersById.get(myId)?.role === "owner"}
+        submissions={submissions.data}
+      />
+
+      <CanonicalSection
         teamId={teamId}
         sessionId={sessionId}
         isOwner={membersById.get(myId)?.role === "owner"}

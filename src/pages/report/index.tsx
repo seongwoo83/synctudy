@@ -9,8 +9,9 @@ import {
   type NameOf,
   QuestionList,
 } from "@/features/reports/report-parts";
-import { ReportNotice } from "@/features/reports/report-section";
-import { hasChanged, useReport } from "@/features/reports/use-report";
+import { RunNotice } from "@/features/reports/run-section";
+import { useReport } from "@/features/reports/use-report";
+import { hasChanged } from "@/features/reports/use-run";
 import { sessionQuery, submissionsQuery } from "@/features/sessions/api";
 import { membersQuery } from "@/features/teams/api";
 import { formatTime } from "@/shared/lib/date";
@@ -79,8 +80,7 @@ export function ReportPage() {
   const session = useQuery(sessionQuery(teamId, sessionId));
   const members = useQuery(membersQuery(teamId));
   const submissions = useQuery(submissionsQuery(teamId, sessionId));
-  const state = useReport(teamId, sessionId);
-  const { report, isMaking, requestStart } = state;
+  const { report, state, requestStart } = useReport(teamId, sessionId);
 
   const back = {
     to: `/teams/${teamId}/sessions/${sessionId}`,
@@ -114,8 +114,8 @@ export function ReportPage() {
   if (report.data === null) {
     return (
       <Page title="비교 리포트" back={back}>
-        <ReportNotice state={state} isOwner={isOwner} />
-        {!isMaking && <p>아직 만든 리포트가 없어요. 회차 화면에서 만들 수 있어요.</p>}
+        <RunNotice state={state} isOwner={isOwner} />
+        {!state.isMaking && <p>아직 만든 리포트가 없어요. 회차 화면에서 만들 수 있어요.</p>}
       </Page>
     );
   }
@@ -137,14 +137,14 @@ export function ReportPage() {
       }
       action={
         isOwner && (
-          <Button isDisabled={isMaking} onPress={requestStart}>
+          <Button isDisabled={!state.canStart} onPress={requestStart}>
             다시 만들기
           </Button>
         )
       }
     >
-      <ReportNotice state={state} isOwner={isOwner} />
-      {changed && !isMaking && (
+      <RunNotice state={state} isOwner={isOwner} />
+      {changed && !state.isMaking && (
         <p className={list.empty}>
           리포트를 만든 뒤 바뀐 정리가 있어요.
           {isOwner ? " 다시 만들면 반영돼요." : " 운영자가 다시 만들면 반영돼요."}

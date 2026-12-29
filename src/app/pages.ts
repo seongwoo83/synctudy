@@ -7,6 +7,7 @@ export const pages = {
   team: async () => ({ Component: (await import("@/pages/team")).TeamPage }),
   session: async () => ({ Component: (await import("@/pages/session")).SessionPage }),
   report: async () => ({ Component: (await import("@/pages/report")).ReportPage }),
+  canonical: async () => ({ Component: (await import("@/pages/canonical")).CanonicalPage }),
   settings: async () => ({
     Component: (await import("@/pages/settings-accounts")).AccountsSettingsPage,
   }),
@@ -24,6 +25,7 @@ export function preloadPages(): void {
     pages.team,
     pages.session,
     pages.report,
+    pages.canonical,
     loadMarkdown,
     loadConfirmDialog,
     () => import("@/pages/home/create-team-dialog"),
