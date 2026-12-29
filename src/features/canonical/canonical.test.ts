@@ -12,8 +12,6 @@ it("출처에 있는 사람 수로 공통 내용과 한 사람만 쓴 내용을 
       { title: "메모리", statements: [statement("둘", "a", "b"), statement("혼자", "a", "a")] },
       { title: "교착", statements: [statement("혼자 2", "b")] },
     ],
-    issues: [],
-    questions: [],
   });
   expect(shared).toEqual([{ title: "메모리", statements: [statement("둘", "a", "b")] }]);
   expect(single.map(({ title }) => title)).toEqual(["메모리", "교착"]);

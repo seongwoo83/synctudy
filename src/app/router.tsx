@@ -1,5 +1,6 @@
 import { createBrowserRouter, type LoaderFunctionArgs } from "react-router";
 import { guestLoader, memberLoader, onboardingLoader } from "@/features/auth/guards";
+import { versionsQuery } from "@/features/canonical/api";
 import { canonicalQuery, latestRunQuery, reportQuery } from "@/features/reports/api";
 import {
   sessionQuery,
@@ -50,6 +51,7 @@ const sessionLoader = memberPage(({ teamId = "", sessionId = "" }) => {
   void queryClient.prefetchQuery(latestRunQuery(teamId, sessionId, "canonical"));
   void queryClient.prefetchQuery(reportQuery(teamId, sessionId));
   void queryClient.prefetchQuery(canonicalQuery(teamId, sessionId));
+  void queryClient.prefetchQuery(versionsQuery(teamId, sessionId));
 });
 
 export const router = createBrowserRouter([
