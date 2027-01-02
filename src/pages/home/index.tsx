@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useState, useTransition } from "react";
 import { Link } from "react-router";
-import { sessionsQuery, submittersQuery } from "@/features/sessions/api";
+import { progressQuery, sessionsQuery } from "@/features/sessions/api";
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { Button, ButtonLink } from "@/shared/ui/button";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
@@ -22,7 +22,7 @@ export function HomePage() {
     void queryClient.prefetchQuery(teamQuery(teamId));
     void queryClient.prefetchQuery(membersQuery(teamId));
     void queryClient.prefetchQuery(sessionsQuery(teamId));
-    void queryClient.prefetchQuery(submittersQuery(teamId));
+    void queryClient.prefetchQuery(progressQuery(teamId));
   }
 
   return (

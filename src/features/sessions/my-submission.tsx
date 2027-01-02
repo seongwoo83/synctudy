@@ -16,9 +16,9 @@ import page from "@/shared/ui/page.module.scss";
 import {
   createSubmission,
   deleteSubmission,
+  progressQuery,
   type Submission,
   submissionsQuery,
-  submittersQuery,
   updateSubmission,
 } from "./api";
 import { type Draft, readDraft, writeDraft } from "./draft-storage";
@@ -47,7 +47,7 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: submissionsKey });
-    void queryClient.invalidateQueries({ queryKey: submittersQuery(teamId).queryKey });
+    void queryClient.invalidateQueries({ queryKey: progressQuery(teamId).queryKey });
     // 새로 들어온 멤버의 이름이 빠지지 않도록 함께 갱신한다.
     void queryClient.invalidateQueries({ queryKey: ["teams", teamId, "members"] });
   }

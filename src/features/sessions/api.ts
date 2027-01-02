@@ -70,24 +70,31 @@ export async function getSubmissions(sessionId: string): Promise<Submission[]> {
   return z.array(submissionSchema).parse(data);
 }
 
-/** 회차마다 누가 제출했는지. 본문은 받지 않는다. @returns 회차 id → 작성자 id 목록 */
-async function getSubmitters(teamId: string): Promise<Record<string, string[]>> {
+const progressSchema = z.object({
+  id: z.string(),
+  submissions: z.array(z.object({ author_id: z.string() })),
+  /** 완성된 리포트나 정본 */
+  report_runs: z.array(z.object({ kind: z.enum(["report", "canonical"]) })),
+  canonical_versions: z.array(z.object({ status: z.enum(["draft", "confirmed"]) })),
+});
+
+export type SessionProgress = z.infer<typeof progressSchema>;
+
+/** 회차마다 누가 제출했고 무엇을 만들었는지. 본문은 받지 않는다. @returns 회차 id → 진행 상태 */
+async function getProgress(teamId: string): Promise<Record<string, SessionProgress>> {
   if (!isId(teamId)) return {};
   // submissions를 바로 조회하면 기록이 쌓였을 때 API의 최대 행 수에 걸려 일부가 빠질 수 있다.
   const { data, error } = await getDb()
     .from("study_sessions")
-    .select("id, submissions(author_id)")
+    .select("id, submissions(author_id), report_runs(kind), canonical_versions(status)")
+    .eq("report_runs.status", "succeeded")
     .eq("workspace_id", teamId);
   if (error) throw error;
-  const schema = z.object({
-    id: z.string(),
-    submissions: z.array(z.object({ author_id: z.string() })),
-  });
   return Object.fromEntries(
     z
-      .array(schema)
+      .array(progressSchema)
       .parse(data)
-      .map(({ id, submissions }) => [id, submissions.map(({ author_id }) => author_id)]),
+      .map((progress) => [progress.id, progress]),
   );
 }
 
@@ -153,8 +160,8 @@ export const submissionsQuery = (teamId: string, sessionId: string) =>
     queryFn: () => getSubmissions(sessionId),
   });
 
-export const submittersQuery = (teamId: string) =>
+export const progressQuery = (teamId: string) =>
   queryOptions({
-    queryKey: ["teams", teamId, "submitters"],
-    queryFn: () => getSubmitters(teamId),
+    queryKey: ["teams", teamId, "progress"],
+    queryFn: () => getProgress(teamId),
   });

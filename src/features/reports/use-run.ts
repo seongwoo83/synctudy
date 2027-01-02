@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { Submission } from "@/features/sessions/api";
+import { progressQuery, type Submission } from "@/features/sessions/api";
 import {
   canonicalQuery,
   isActive,
@@ -32,6 +32,7 @@ export function useRun(
     if (!isOutdated) return;
     const saved = kind === "report" ? reportQuery : canonicalQuery;
     void queryClient.invalidateQueries({ queryKey: saved(teamId, sessionId).queryKey });
+    void queryClient.invalidateQueries({ queryKey: progressQuery(teamId).queryKey });
   }, [isOutdated, queryClient, teamId, sessionId, kind]);
 
   const start = useMutation({
