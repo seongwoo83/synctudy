@@ -4,6 +4,7 @@ import { FatalError, RetryableError } from "workflow";
 import { z } from "zod";
 import { reportSchema } from "../../src/features/reports/report.ts";
 import { analysisSchema, buildPrompt, SYSTEM_PROMPT, verifyAnalysis } from "./analysis.ts";
+import { keyProblem } from "./api-key.ts";
 import {
   buildCanonicalPrompt,
   CANONICAL_PROMPT,
@@ -11,7 +12,7 @@ import {
   currentConflicts,
   verifyCanonical,
 } from "./canonical.ts";
-import { anthropicApiKey } from "./env.ts";
+import { freeApiKey } from "./env.ts";
 import { numberSentences, type Sentence } from "./sentences.ts";
 import { adminDb } from "./supabase.ts";
 
@@ -19,6 +20,8 @@ const runSchema = z.object({
   session_id: z.string(),
   kind: z.enum(["report", "canonical"]),
   model: z.string(),
+  // 이전 실행에는 없다.
+  paid_by: z.enum(["free", "team"]).nullable(),
 });
 const submissionsSchema = z.array(
   z.object({ id: z.string(), author_id: z.string(), body: z.string(), updated_at: z.string() }),
@@ -26,6 +29,9 @@ const submissionsSchema = z.array(
 
 type ErrorCode =
   | "ai_config"
+  | "ai_key_missing"
+  | "ai_key_invalid"
+  | "ai_credit"
   | "ai_busy"
   | "ai_error"
   | "ai_refused"
@@ -47,8 +53,11 @@ class ReportError extends Error {
   }
 }
 
-function toReportError(error: unknown): ReportError {
+function toReportError(error: unknown, isTeamKey: boolean): ReportError {
   if (error instanceof ReportError) return error;
+  // 운영자가 고칠 수 있는 문제는 따로 알린다. 무료로 제공하는 키의 문제는 운영자가 고칠 수 없다.
+  const problem = keyProblem(error);
+  if (problem) return new ReportError(isTeamKey ? problem : "ai_config", false);
   // 오래 걸린 요청은 다시 해도 오래 걸리고 비용만 두 번 든다.
   if (
     error instanceof Anthropic.APIUserAbortError ||
@@ -63,11 +72,13 @@ function toReportError(error: unknown): ReportError {
     if (status === 408 || status === 409 || status === 429 || status >= 500) {
       return new ReportError("ai_busy", true);
     }
-    // 잘못된 키, 잔액 부족, 없는 모델
+    // 없는 모델, 잘못된 요청
     return new ReportError("ai_config", false);
   }
   return new ReportError("ai_error", true);
 }
+
+type Ai = { model: string; apiKey: string };
 
 type Question<T extends z.ZodType> = {
   system: string;
@@ -77,9 +88,9 @@ type Question<T extends z.ZodType> = {
   effort?: "low";
 };
 
-async function askClaude<T extends z.ZodType>(model: string, question: Question<T>) {
+async function askClaude<T extends z.ZodType>({ model, apiKey }: Ai, question: Question<T>) {
   // 다시 시도하는 일은 워크플로가 맡는다. 한 단계가 서버 제한(300초)을 넘지 않게 먼저 끊는다.
-  const client = new Anthropic({ apiKey: anthropicApiKey(), maxRetries: 0, timeout: 240_000 });
+  const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 240_000 });
   // 형식만 넘긴다. SDK의 자동 해석을 쓰면 잘린 응답에서 stop_reason을 보기 전에 오류가 난다.
   const { type, schema } = zodOutputFormat(question.schema);
   const message = await client.messages
@@ -115,8 +126,24 @@ async function recordError(runId: string, code: ErrorCode): Promise<void> {
     .eq("status", "running");
 }
 
-async function makeReport(model: string, sentences: Sentence[], authors: string[]) {
-  const { answer, usage } = await askClaude(model, {
+/** 이 실행에 쓸 키. 워크플로의 실행 기록에 남지 않도록 단계 안에서만 쓰고 돌려주지 않는다. */
+async function loadApiKey(runId: string, isTeamKey: boolean): Promise<string> {
+  if (!isTeamKey) {
+    try {
+      return freeApiKey();
+    } catch {
+      throw new ReportError("ai_config", false);
+    }
+  }
+  const { data, error } = await adminDb().rpc("read_ai_key", { p_run_id: runId });
+  if (error) throw new Error(`read_ai_key ${error.code}`);
+  // 만들기를 누른 뒤 키를 지웠다. 무료로 제공하는 키를 대신 쓰지 않는다.
+  if (typeof data !== "string") throw new ReportError("ai_key_missing", false);
+  return data;
+}
+
+async function makeReport(ai: Ai, sentences: Sentence[], authors: string[]) {
+  const { answer, usage } = await askClaude(ai, {
     system: SYSTEM_PROMPT,
     prompt: buildPrompt(sentences),
     schema: analysisSchema,
@@ -124,7 +151,7 @@ async function makeReport(model: string, sentences: Sentence[], authors: string[
   return { result: verifyAnalysis(answer, sentences, authors), usage };
 }
 
-async function makeCanonical(model: string, sentences: Sentence[], sessionId: string) {
+async function makeCanonical(ai: Ai, sentences: Sentence[], sessionId: string) {
   const { data, error } = await adminDb()
     .from("report_runs")
     .select("report")
@@ -137,7 +164,7 @@ async function makeCanonical(model: string, sentences: Sentence[], sessionId: st
   if (error) throw new Error(`report_runs ${error.code}`);
   const conflicts = currentConflicts(reportSchema.parse(data.report), sentences);
 
-  const { answer, usage } = await askClaude(model, {
+  const { answer, usage } = await askClaude(ai, {
     system: CANONICAL_PROMPT,
     prompt: buildCanonicalPrompt(sentences, conflicts),
     schema: canonicalDraftSchema,
@@ -157,7 +184,7 @@ export async function analyze(runId: string): Promise<void> {
     .update({ status: "running" })
     .eq("id", runId)
     .in("status", ["queued", "running"])
-    .select("session_id, kind, model")
+    .select("session_id, kind, model, paid_by")
     .maybeSingle();
   if (started.error) throw new Error(`report_runs ${started.error.code}`);
   // 이미 끝났거나 회차가 삭제됐다.
@@ -172,16 +199,18 @@ export async function analyze(runId: string): Promise<void> {
   if (loaded.error) throw new Error(`submissions ${loaded.error.code}`);
   const submissions = submissionsSchema.parse(loaded.data);
 
+  const isTeamKey = run.paid_by === "team";
   let result: Record<string, unknown>;
   try {
+    const ai = { model: run.model, apiKey: await loadApiKey(runId, isTeamKey) };
     const sentences = numberSentences(
       submissions.map(({ author_id, body }) => ({ author: author_id, body })),
     );
     const { result: report, usage } =
       run.kind === "canonical"
-        ? await makeCanonical(run.model, sentences, run.session_id)
+        ? await makeCanonical(ai, sentences, run.session_id)
         : await makeReport(
-            run.model,
+            ai,
             sentences,
             submissions.map(({ author_id }) => author_id),
           );
@@ -196,7 +225,7 @@ export async function analyze(runId: string): Promise<void> {
       finished_at: new Date(),
     };
   } catch (error) {
-    const { code, retry } = toReportError(error);
+    const { code, retry } = toReportError(error, isTeamKey);
     await recordError(runId, code);
     if (!retry) throw new FatalError(code);
     throw new RetryableError(code, { retryAfter: code === "ai_busy" ? "20s" : "1s" });
