@@ -130,7 +130,24 @@ export function SessionPage() {
 
   return (
     <Page title={session.data.title} back={back} meta={<p>{formatDay(session.data.held_on)}</p>}>
+      <MySubmission
+        key={sessionId}
+        teamId={teamId}
+        sessionId={sessionId}
+        userId={myId}
+        submission={submissions.data.find(({ author_id }) => author_id === myId)}
+      />
+
       <SubmissionStatus members={members.data} authorIds={authorIds} myId={myId} />
+
+      <Section title="팀원의 정리">
+        {others.length === 0 && <p className={list.empty}>아직 올라온 정리가 없어요.</p>}
+        <div className={styles.notes}>
+          {others.map((item) => (
+            <OthersNote key={item.id} author={authorName(item)} body={item.body} />
+          ))}
+        </div>
+      </Section>
 
       <ReportSection
         teamId={teamId}
@@ -145,23 +162,6 @@ export function SessionPage() {
         isOwner={membersById.get(myId)?.role === "owner"}
         submissions={submissions.data}
       />
-
-      <MySubmission
-        key={sessionId}
-        teamId={teamId}
-        sessionId={sessionId}
-        userId={myId}
-        submission={submissions.data.find(({ author_id }) => author_id === myId)}
-      />
-
-      <Section title="팀원의 정리">
-        {others.length === 0 && <p className={list.empty}>아직 올라온 정리가 없어요.</p>}
-        <div className={styles.notes}>
-          {others.map((item) => (
-            <OthersNote key={item.id} author={authorName(item)} body={item.body} />
-          ))}
-        </div>
-      </Section>
     </Page>
   );
 }

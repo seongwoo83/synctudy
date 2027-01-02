@@ -16,6 +16,7 @@ const components: Components = {
     return (
       <a {...props} href={href} {...external}>
         <InsideLink value={true}>{children}</InsideLink>
+        {!href.startsWith("#") && <span className="sr-only"> (새 탭에서 열려요)</span>}
       </a>
     );
   },
@@ -27,6 +28,7 @@ const components: Components = {
     return (
       <a href={src} target="_blank" rel="noreferrer">
         {label}
+        <span className="sr-only"> (새 탭에서 열려요)</span>
       </a>
     );
   },
