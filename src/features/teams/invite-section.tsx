@@ -68,7 +68,7 @@ export function InviteSection({ teamId }: { teamId: string }) {
           : "링크는 7일 동안 여러 명이 쓸 수 있어요."}
       </p>
       {activeUntil && !url && (
-        <p>기존 링크 주소는 다시 볼 수 없어요. 공유하지 않았다면 새 링크를 만들어 주세요.</p>
+        <p>이미 만든 링크는 다시 볼 수 없어요. 링크를 잃어버렸다면 새로 만들어 주세요.</p>
       )}
       {url && (
         <>

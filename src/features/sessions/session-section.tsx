@@ -56,16 +56,11 @@ export function SessionSection({ teamId, isOwner, memberIds }: Props) {
         </ErrorNotice>
       )}
       {sessions.data?.length === 0 && (
-        <div className={list.empty}>
-          {isOwner ? (
-            <p>
-              먼저 <a href="#team-invite">초대 링크를 만들어</a> 팀원에게 보내 주세요. 첫 회차를
-              만들면 각자 정리를 올릴 수 있어요.
-            </p>
-          ) : (
-            <p>아직 회차가 없어요. 운영자가 만들면 여기에 보여요.</p>
-          )}
-        </div>
+        <p className={list.empty}>
+          {isOwner
+            ? "첫 회차를 만들고 초대 링크를 보내 주세요. 팀원이 들어와 각자 정리를 올릴 수 있어요."
+            : "아직 회차가 없어요. 운영자가 만들면 여기에 보여요."}
+        </p>
       )}
       {sessions.data && sessions.data.length > 0 && (
         <ul className={list.list}>
