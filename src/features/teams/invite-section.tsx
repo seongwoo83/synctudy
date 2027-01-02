@@ -67,6 +67,9 @@ export function InviteSection({ teamId }: { teamId: string }) {
           ? `${dateFormat.format(activeUntil)}까지 링크를 받은 누구나 참여할 수 있어요.`
           : "링크는 7일 동안 여러 명이 쓸 수 있어요."}
       </p>
+      {activeUntil && !url && (
+        <p>이미 만든 링크는 다시 볼 수 없어요. 링크를 잃어버렸다면 새로 만들어 주세요.</p>
+      )}
       {url && (
         <>
           <Input

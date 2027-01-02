@@ -58,7 +58,7 @@ export function SessionSection({ teamId, isOwner, memberIds }: Props) {
       {sessions.data?.length === 0 && (
         <p className={list.empty}>
           {isOwner
-            ? "아직 회차가 없어요. 첫 회차를 만들면 팀원이 정리를 올릴 수 있어요."
+            ? "첫 회차를 만들고 초대 링크를 보내 주세요. 팀원이 들어와 각자 정리를 올릴 수 있어요."
             : "아직 회차가 없어요. 운영자가 만들면 여기에 보여요."}
         </p>
       )}

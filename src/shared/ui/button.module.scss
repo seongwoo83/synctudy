@@ -24,6 +24,32 @@
     opacity: 0.5;
     cursor: default;
   }
+
+  // 처리하는 동안 누른 버튼에 진행 표시를 보여준다. 버튼 크기는 그대로 둔다.
+  &[data-pending] {
+    opacity: 0.6;
+    cursor: progress;
+
+    @include motion {
+      position: relative;
+      opacity: 1;
+      // color를 바꾸면 currentColor를 쓰는 표시까지 사라지므로 글자만 감춘다.
+      -webkit-text-fill-color: transparent;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: auto;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+    }
+  }
 }
 
 .primary {
@@ -67,4 +93,10 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }

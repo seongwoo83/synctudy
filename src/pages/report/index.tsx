@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { useSession } from "@/features/auth/use-session";
+import { CanonicalSection } from "@/features/canonical/canonical-section";
 import { type Report, uniqueConcepts } from "@/features/reports/report";
 import {
   ConceptCard,
@@ -151,6 +152,15 @@ export function ReportPage() {
         </p>
       )}
       <ReportBody report={report.data.report} nameOf={nameOf} />
+      {/* 리포트를 다 읽은 자리에서 다음 단계인 정본으로 이어 간다. */}
+      {submissions.data && (
+        <CanonicalSection
+          teamId={teamId}
+          sessionId={sessionId}
+          isOwner={isOwner}
+          submissions={submissions.data}
+        />
+      )}
     </Page>
   );
 }

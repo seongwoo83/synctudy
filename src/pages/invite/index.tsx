@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { acceptInvitation, previewInvitation } from "@/features/teams/api";
-import { clearPendingInvite, getPendingInvite, tokenFromHash } from "@/features/teams/invite-flow";
+import {
+  clearPendingInvite,
+  getPendingInvite,
+  resolveInviteToken,
+} from "@/features/teams/invite-flow";
 import { Button, ButtonLink } from "@/shared/ui/button";
 import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { Page } from "@/shared/ui/page";
@@ -11,7 +15,7 @@ export function InvitePage() {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const token = tokenFromHash(hash) ?? getPendingInvite();
+  const token = resolveInviteToken(hash, getPendingInvite());
 
   const preview = useQuery({
     queryKey: ["invitation", token],

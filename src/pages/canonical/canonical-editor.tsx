@@ -14,6 +14,7 @@ import {
   isSameEdits,
   isValidEdits,
   MAX_TEXT_LENGTH,
+  missingConclusionNotice,
   NO_EDITS,
   setConclusion,
   setRemoved,
@@ -82,6 +83,8 @@ type Props = {
   userId: string;
   sessionId: string;
   editing: Editing;
+  /** 처음 포커스를 줄 결론의 key. 없으면 편집 화면 맨 위 */
+  focusKey: string | undefined;
   /** 지금 저장되어 있는 마지막 판 */
   latest: Version | undefined;
   nameOf: NameOf;
@@ -91,7 +94,7 @@ type Props = {
 };
 
 export function CanonicalEditor(props: Props) {
-  const { userId, sessionId, editing, latest, nameOf, save, onClose } = props;
+  const { userId, sessionId, editing, focusKey, latest, nameOf, save, onClose } = props;
   const { run, edits } = editing;
   const doc = applyEdits(run.report, edits);
   const isPending = save.isPending;
@@ -111,7 +114,17 @@ export function CanonicalEditor(props: Props) {
 
   // 고치기 버튼이 사라졌으므로 키보드 포커스를 편집 화면으로 옮긴다.
   const titleRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
+  // "결론 적기"로 들어왔다면 그 입력칸으로 바로 간다.
+  const focusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const input = focusRef.current?.querySelector("textarea");
+    if (!input) {
+      titleRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center" });
+  }, []);
 
   const change = (next: Edits) => props.onChange({ ...editing, edits: next });
 
@@ -131,7 +144,7 @@ export function CanonicalEditor(props: Props) {
   async function handleConfirm() {
     const confirmed = await confirm({
       title: "이 내용으로 확정할까요?",
-      body: "확정한 판은 고치거나 지울 수 없어요. 나중에 고치면 새 판이 만들어져요.",
+      body: `${missingConclusionNotice(doc)}확정한 판은 고치거나 지울 수 없어요. 나중에 고치면 새 판이 만들어져요.`,
       confirmLabel: "확정하기",
     });
     if (confirmed) submit({ confirm: true });
@@ -249,14 +262,16 @@ export function CanonicalEditor(props: Props) {
               <ul className={styles.editList}>
                 {positions.map((s, index) => renderStatement(s, title, `입장 ${index + 1}`))}
               </ul>
-              <TextInput
-                group={title}
-                label="팀의 결론 (선택)"
-                value={conclusion}
-                isReadOnly={isPending}
-                placeholder="함께 확인한 결과를 적어 주세요."
-                onChange={(value) => change(setConclusion(edits, key, value))}
-              />
+              <div ref={key === focusKey ? focusRef : undefined}>
+                <TextInput
+                  group={title}
+                  label="팀의 결론 (선택)"
+                  value={conclusion}
+                  isReadOnly={isPending}
+                  placeholder="함께 확인한 결과를 적어 주세요."
+                  onChange={(value) => change(setConclusion(edits, key, value))}
+                />
+              </div>
             </article>
           ))}
         </Section>

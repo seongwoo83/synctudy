@@ -61,7 +61,7 @@ export function TeamPage() {
       user_id === myId
         ? {
             title: "팀에서 나갈까요?",
-            body: "다시 참여하려면 초대 링크가 필요해요.",
+            body: "내가 쓴 정리는 팀에 남아요. 다시 참여하려면 초대 링크가 필요해요.",
             confirmLabel: "나가기",
           }
         : {

@@ -8,6 +8,11 @@ export function tokenFromHash(hash: string): string | null {
   return /^[0-9a-f]{64}$/.test(token) ? token : null;
 }
 
+/** 새 주소가 잘못되어도 이전 탭의 다른 초대를 대신 사용하지 않는다. */
+export function resolveInviteToken(hash: string, pending: string | null): string | null {
+  return hash ? tokenFromHash(hash) : pending;
+}
+
 export function savePendingInvite(token: string): void {
   sessionStorage.setItem(STORAGE_KEY, token);
 }

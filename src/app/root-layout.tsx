@@ -1,8 +1,16 @@
 import { useEffect, useRef } from "react";
-import { Link, Outlet, ScrollRestoration, useLocation, useRevalidator } from "react-router";
+import {
+  Link,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useRevalidator,
+  useRouteError,
+} from "react-router";
 import { hasVerifiedEmail } from "@/features/auth/guards";
 import { useSession, watchSession } from "@/features/auth/use-session";
 import { queryClient } from "@/shared/api/query-client";
+import { reloadForNewVersion } from "@/shared/lib/new-version";
 import { useIsDark, useTheme } from "@/shared/lib/theme";
 import { whenIdle } from "@/shared/lib/when-idle";
 import { Button, ButtonLink } from "@/shared/ui/button";
@@ -29,7 +37,14 @@ function ThemeButton() {
   );
 }
 
-function Header({ isMember, canSignIn }: { isMember: boolean; canSignIn?: boolean }) {
+type HeaderProps = { isMember: boolean; canSignIn?: boolean; pathname?: string };
+
+function Header({ isMember, canSignIn, pathname = "" }: HeaderProps) {
+  // 팀 안의 화면(회차, 리포트, 정본)에서도 어디에 있는지 보이게 한다.
+  const current = (section: string) => {
+    if (pathname === section) return "page";
+    return pathname.startsWith(`${section}/`) ? "true" : undefined;
+  };
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.logo}>
@@ -39,10 +54,20 @@ function Header({ isMember, canSignIn }: { isMember: boolean; canSignIn?: boolea
       <div className={styles.actions}>
         {isMember && (
           <>
-            <ButtonLink to="/teams" variant="quiet">
+            <ButtonLink
+              to="/teams"
+              variant="quiet"
+              aria-current={current("/teams")}
+              className={styles.nav}
+            >
               내 팀
             </ButtonLink>
-            <ButtonLink to="/settings/accounts" variant="quiet">
+            <ButtonLink
+              to="/settings/accounts"
+              variant="quiet"
+              aria-current={current("/settings/accounts")}
+              className={styles.nav}
+            >
               설정
             </ButtonLink>
           </>
@@ -87,16 +112,31 @@ export function RootLayout() {
     if (isMember) whenIdle(preloadPages);
   }, [isMember]);
 
+  // 메인에는 문구만 두고, 사용 방법 화면에서는 자기 자신으로 가는 링크를 뺀다.
+  const hasFooter = !["/", "/guide"].includes(pathname);
+
   return (
-    <>
+    <div className={styles.layout}>
+      <Button
+        className={styles.skip}
+        onPress={() => document.querySelector("h1")?.focus({ preventScroll: false })}
+      >
+        본문으로 바로 가기
+      </Button>
       <Header
+        pathname={pathname}
         isMember={isMember}
         canSignIn={session === null && ["/", "/guide"].includes(pathname)}
       />
       <Outlet />
+      {hasFooter && (
+        <footer className={styles.footer}>
+          <Link to="/guide">사용 방법</Link>
+        </footer>
+      )}
       <ConfirmHost />
       <ScrollRestoration />
-    </>
+    </div>
   );
 }
 
@@ -112,6 +152,9 @@ export function RootFallback() {
 }
 
 export function RootError() {
+  const error = useRouteError();
+  useEffect(() => reloadForNewVersion(error), [error]);
+
   return (
     <Page title="문제가 생겼어요">
       <ErrorNotice>화면을 불러오지 못했어요. 새로고침해 주세요.</ErrorNotice>
