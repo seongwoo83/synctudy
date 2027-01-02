@@ -37,10 +37,14 @@ export function AuthCallbackPage() {
       }
     }
 
-    completeSignIn().then(
-      () => finish(true),
-      () => finish(false),
-    );
+    // 기존 로그인 세션이 남아 있어도 제공자 화면에서 취소한 결과를
+    // 성공으로 오해하지 않는다.
+    if (searchParams.has("error")) finish(false);
+    else
+      completeSignIn().then(
+        () => finish(true),
+        () => finish(false),
+      );
     return () => {
       active = false;
     };

@@ -52,7 +52,13 @@ export function TeamPage() {
     mutationFn: (userId: string) => removeMember(teamId, userId),
     onSuccess: async (_data, userId) => {
       if (userId === myId) navigate("/teams", { replace: true });
-      await queryClient.invalidateQueries({ queryKey: ["teams"] });
+      // 멤버 목록과 초대 링크는 팀 목록과 별개로 캐시된다.
+      // 내보내면 링크도 무효가 되므로 화면의 기존 링크를 즉시 숨긴다.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["teams", teamId, "members"] }),
+        queryClient.invalidateQueries({ queryKey: ["teams", teamId, "invitation"] }),
+        queryClient.invalidateQueries({ queryKey: ["teams"], exact: true }),
+      ]);
     },
   });
 
@@ -61,7 +67,7 @@ export function TeamPage() {
       user_id === myId
         ? {
             title: "팀에서 나갈까요?",
-            body: "다시 참여하려면 초대 링크가 필요해요.",
+            body: "내 정리는 팀에 남아요. 다시 참여하려면 초대 링크가 필요해요. 남기고 싶지 않은 정리는 먼저 지워 주세요.",
             confirmLabel: "나가기",
           }
         : {
@@ -119,7 +125,7 @@ export function TeamPage() {
           memberIds={members.data?.map(({ user_id }) => user_id) ?? []}
         />
 
-        <div className={styles.side}>
+        <div id="team-invite" className={styles.side}>
           {isOwner && <InviteSection key={teamId} teamId={teamId} />}
 
           <Section title={members.data ? `멤버 ${members.data.length}명` : "멤버"}>
