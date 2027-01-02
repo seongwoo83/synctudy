@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Version } from "@/features/canonical/api";
 import { type Editing, readEditing } from "@/features/canonical/edit-storage";
-import { applyEdits, NO_EDITS } from "@/features/canonical/edits";
+import { applyEdits, missingConclusionNotice, NO_EDITS } from "@/features/canonical/edits";
 import { downloadMarkdown, fileName, toMarkdown } from "@/features/canonical/markdown";
 import { useVersionMutations } from "@/features/canonical/use-versions";
 import type { SavedCanonical } from "@/features/reports/api";
@@ -44,6 +44,9 @@ export function CanonicalView(props: Props) {
     isOwner ? readEditing(userId, sessionId) : null,
   );
 
+  // "결론 적기"로 들어왔을 때 바로 포커스를 줄 쟁점
+  const [focusKey, setFocusKey] = useState<string>();
+
   const latest = versions[0];
   const confirmed = versions.find(({ status }) => status === "confirmed");
   // 팀원에게는 확정한 판을, 운영자에게는 고치고 있는 초안을 먼저 보여준다.
@@ -73,6 +76,7 @@ export function CanonicalView(props: Props) {
           userId={userId}
           sessionId={sessionId}
           editing={editing}
+          focusKey={focusKey}
           latest={latest}
           nameOf={nameOf}
           save={save}
@@ -90,7 +94,8 @@ export function CanonicalView(props: Props) {
     return `${shown.version}판 (${formatTime(shown.confirmed_at)}에${by} 확정)`;
   }
 
-  function startEditing() {
+  function startEditing(conclusionKey?: string) {
+    setFocusKey(conclusionKey);
     save.reset();
     discard.reset();
     setEditing({ run, base: latestBase, edits });
@@ -99,7 +104,7 @@ export function CanonicalView(props: Props) {
   async function handleConfirm() {
     const accepted = await confirm({
       title: "이 정본을 확정할까요?",
-      body: "문장이 원문과 같은 뜻인지 확인하셨나요? 확정한 판은 고치거나 지울 수 없어요. 나중에 고치면 새 판이 만들어져요.",
+      body: `${missingConclusionNotice(applyEdits(run.report, edits))}문장이 원문과 같은 뜻인지 확인하셨나요? 확정한 판은 고치거나 지울 수 없어요. 나중에 고치면 새 판이 만들어져요.`,
       confirmLabel: "확정하기",
     });
     if (accepted) save.mutate({ run, edits, base: latestBase, confirm: true });
@@ -160,7 +165,7 @@ export function CanonicalView(props: Props) {
                 확정하기
               </Button>
             )}
-            <Button isDisabled={isPending} onPress={startEditing}>
+            <Button isDisabled={isPending} onPress={() => startEditing()}>
               {isDraft ? "고치기" : "새 판으로 고치기"}
             </Button>
           </>
@@ -206,6 +211,7 @@ export function CanonicalView(props: Props) {
         doc={applyEdits(run.report, edits)}
         nameOf={nameOf}
         isConfirmed={!isDraft}
+        onWriteConclusion={isOwner && !past && !isPending ? startEditing : undefined}
       />
 
       {(past || others.length > 0) && (

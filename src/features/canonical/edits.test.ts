@@ -4,6 +4,7 @@ import {
   type DocStatement,
   isSameEdits,
   isValidEdits,
+  missingConclusionNotice,
   NO_EDITS,
   setConclusion,
   setRemoved,
@@ -67,6 +68,13 @@ describe("edits", () => {
     });
     edits = setConclusion(edits, "0", "스레드마다 하나다");
     expect(withoutRemoved(applyEdits(canonical, edits)).issues).toHaveLength(1);
+  });
+
+  it("결론이 빈 쟁점이 있을 때만 확정 전에 알린다", () => {
+    const notice = (conclusion: string) =>
+      missingConclusionNotice(applyEdits(canonical, setConclusion(NO_EDITS, "0", conclusion)));
+    expect(notice("  ")).toContain("1개");
+    expect(notice("여럿이다")).toBe("");
   });
 
   it("비었거나 긴 문장은 저장하지 못하지만 뺀 문장은 괜찮다", () => {
