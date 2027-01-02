@@ -7,6 +7,7 @@ import {
   withoutRemoved,
 } from "@/features/canonical/edits";
 import type { NameOf } from "@/features/reports/report-parts";
+import { Button } from "@/shared/ui/button";
 import list from "@/shared/ui/list.module.scss";
 import { Section } from "@/shared/ui/page";
 import styles from "./canonical.module.scss";
@@ -44,9 +45,15 @@ function Statements({ statements, nameOf, isMarked, isExpanded }: StatementsProp
   );
 }
 
-type Props = { doc: Doc; nameOf: NameOf; isConfirmed: boolean };
+type Props = {
+  doc: Doc;
+  nameOf: NameOf;
+  isConfirmed: boolean;
+  /** 결론을 적을 수 있는 사람에게만 넘긴다. */
+  onWriteConclusion?: ((key: string) => void) | undefined;
+};
 
-export function CanonicalBody({ doc: rawDoc, nameOf, isConfirmed }: Props) {
+export function CanonicalBody({ doc: rawDoc, nameOf, isConfirmed, onWriteConclusion }: Props) {
   const doc = withoutRemoved(rawDoc);
   const { shared, single } = splitTopics(doc);
   const { issues, questions } = doc;
@@ -94,6 +101,15 @@ export function CanonicalBody({ doc: rawDoc, nameOf, isConfirmed }: Props) {
               <div className={styles.conclusion}>
                 <h4>팀의 결론</h4>
                 <p>{conclusion || "아직 결론이 없어요."}</p>
+                {!conclusion && onWriteConclusion && (
+                  <Button
+                    className={styles.write ?? ""}
+                    aria-label={`${title} 결론 적기`}
+                    onPress={() => onWriteConclusion(key)}
+                  >
+                    결론 적기
+                  </Button>
+                )}
               </div>
             </article>
           ))}

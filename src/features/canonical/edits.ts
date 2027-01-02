@@ -80,6 +80,12 @@ function setEntry(record: Record<string, string>, key: string, value: string, un
   return value === unchanged ? rest : { ...rest, [key]: value };
 }
 
+/** 확정하면 고칠 수 없으므로, 결론이 빈 채로 확정하려는지 확인창에서 먼저 알린다. */
+export function missingConclusionNotice(doc: Doc): string {
+  const count = withoutRemoved(doc).issues.filter(({ conclusion }) => !conclusion.trim()).length;
+  return count > 0 ? `설명이 갈리는 내용 ${count}개에 아직 결론이 없어요. ` : "";
+}
+
 /** 원래 문장으로 되돌리면 고친 기록도 지운다. */
 export function setText(edits: Edits, { key, original }: DocStatement, text: string): Edits {
   return { ...edits, texts: setEntry(edits.texts, key, text, original) };
