@@ -7,7 +7,14 @@ import { ErrorNotice, Loading } from "@/shared/ui/feedback";
 import { ForwardIcon } from "@/shared/ui/icons";
 import list from "@/shared/ui/list.module.scss";
 import { Section } from "@/shared/ui/page";
-import { sessionQuery, sessionsQuery, submissionsQuery, submittersQuery } from "./api";
+import {
+  progressQuery,
+  type StudySession,
+  sessionQuery,
+  sessionsQuery,
+  submissionsQuery,
+} from "./api";
+import { progressLabels } from "./progress";
 
 const CreateSessionDialog = lazy(() => import("./create-session-dialog"));
 
@@ -18,14 +25,13 @@ export function SessionSection({ teamId, isOwner, memberIds }: Props) {
   const [creating, setCreating] = useState(false);
   const [opening, startOpening] = useTransition();
   const sessions = useQuery(sessionsQuery(teamId));
-  const submitters = useQuery(submittersQuery(teamId));
+  const progress = useQuery(progressQuery(teamId));
 
-  /** 불러오지 못했으면 표시하지 않는다. 회차 목록은 그대로 쓸 수 있다. */
-  function progress(sessionId: string): string {
-    if (!submitters.data || memberIds.length === 0) return "";
-    const authors = submitters.data[sessionId] ?? [];
-    const done = memberIds.filter((id) => authors.includes(id)).length;
-    return done === memberIds.length ? " · 모두 제출" : ` · ${done}/${memberIds.length} 제출`;
+  /** 불러오지 못했으면 날짜만 보여준다. 회차 목록은 그대로 쓸 수 있다. */
+  function summary({ id, held_on }: StudySession): string {
+    const labels =
+      progress.data && memberIds.length > 0 ? progressLabels(progress.data[id], memberIds) : [];
+    return [formatDay(held_on), ...labels].join(" · ");
   }
 
   /** 누르기 직전에 미리 받아 두면 화면이 바로 뜬다. */
@@ -64,21 +70,18 @@ export function SessionSection({ teamId, isOwner, memberIds }: Props) {
       )}
       {sessions.data && sessions.data.length > 0 && (
         <ul className={list.list}>
-          {sessions.data.map(({ id, title, held_on }) => (
-            <li key={id}>
+          {sessions.data.map((session) => (
+            <li key={session.id}>
               <Link
-                to={`/teams/${teamId}/sessions/${id}`}
-                onPointerEnter={() => prefetch(id)}
-                onFocus={() => prefetch(id)}
+                to={`/teams/${teamId}/sessions/${session.id}`}
+                onPointerEnter={() => prefetch(session.id)}
+                onFocus={() => prefetch(session.id)}
                 className={list.row}
               >
                 <span className={list.main}>
-                  <span className={list.title}>{title}</span>
+                  <span className={list.title}>{session.title}</span>
                   <br />
-                  <span className={list.sub}>
-                    {formatDay(held_on)}
-                    {progress(id)}
-                  </span>
+                  <span className={list.sub}>{summary(session)}</span>
                 </span>
                 <ForwardIcon />
               </Link>

@@ -3,10 +3,10 @@ import { guestLoader, memberLoader, onboardingLoader } from "@/features/auth/gua
 import { versionsQuery } from "@/features/canonical/api";
 import { canonicalQuery, latestRunQuery, reportQuery } from "@/features/reports/api";
 import {
+  progressQuery,
   sessionQuery,
   sessionsQuery,
   submissionsQuery,
-  submittersQuery,
 } from "@/features/sessions/api";
 import { membersQuery, teamQuery, teamsQuery } from "@/features/teams/api";
 import { inviteLoader } from "@/features/teams/invite-loader";
@@ -38,7 +38,7 @@ const teamLoader = memberPage(({ teamId = "" }) => {
   void queryClient.prefetchQuery(teamQuery(teamId));
   void queryClient.prefetchQuery(membersQuery(teamId));
   void queryClient.prefetchQuery(sessionsQuery(teamId));
-  void queryClient.prefetchQuery(submittersQuery(teamId));
+  void queryClient.prefetchQuery(progressQuery(teamId));
 });
 
 const sessionLoader = memberPage(({ teamId = "", sessionId = "" }) => {
