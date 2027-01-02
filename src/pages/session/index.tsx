@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Button } from "react-aria-components/Button";
 import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { Heading } from "react-aria-components/Heading";
@@ -75,6 +76,7 @@ export function SessionPage() {
   const { teamId = "", sessionId = "" } = useParams();
   const myId = useSession()?.user.id;
   const queryClient = useQueryClient();
+  const [opened, setOpened] = useState<{ sessionId: string; writesFirst: boolean }>();
 
   const team = useQuery(teamQuery(teamId));
   const session = useQuery(sessionQuery(teamId, sessionId));
@@ -119,6 +121,14 @@ export function SessionPage() {
     );
   }
 
+  // 아직 내지 않은 사람에게는 쓰는 칸을, 낸 사람에게는 결과를 먼저 보여준다.
+  // 제출하는 순간 화면이 뒤바뀌지 않도록 처음 열었을 때의 순서를 유지한다.
+  if (opened?.sessionId !== sessionId) {
+    const hasMine = submissions.data.some(({ author_id }) => author_id === myId);
+    setOpened({ sessionId, writesFirst: !hasMine });
+  }
+  const writesFirst = opened?.writesFirst;
+
   const membersById = new Map(members.data.map((member) => [member.user_id, member]));
   const authorIds = new Set(submissions.data.map(({ author_id }) => author_id));
   const others = submissions.data.filter(({ author_id }) => author_id !== myId);
@@ -128,8 +138,20 @@ export function SessionPage() {
     return member ? nameOf(member) : "팀을 나간 멤버";
   }
 
+  const mySubmission = (
+    <MySubmission
+      key={sessionId}
+      teamId={teamId}
+      sessionId={sessionId}
+      userId={myId}
+      submission={submissions.data.find(({ author_id }) => author_id === myId)}
+    />
+  );
+
   return (
     <Page title={session.data.title} back={back} meta={<p>{formatDay(session.data.held_on)}</p>}>
+      {writesFirst && mySubmission}
+
       <SubmissionStatus members={members.data} authorIds={authorIds} myId={myId} />
 
       <ReportSection
@@ -146,13 +168,7 @@ export function SessionPage() {
         submissions={submissions.data}
       />
 
-      <MySubmission
-        key={sessionId}
-        teamId={teamId}
-        sessionId={sessionId}
-        userId={myId}
-        submission={submissions.data.find(({ author_id }) => author_id === myId)}
-      />
+      {!writesFirst && mySubmission}
 
       <Section title="팀원의 정리">
         {others.length === 0 && <p className={list.empty}>아직 올라온 정리가 없어요.</p>}

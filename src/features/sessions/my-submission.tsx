@@ -35,7 +35,9 @@ type Props = {
 export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
   const queryClient = useQueryClient();
   // null이면 편집 중이 아니다. 편집 중에는 목록을 다시 불러와도 입력한 내용을 덮어쓰지 않는다.
-  const [draft, setDraft] = useState(() => readDraft(userId, sessionId));
+  const [initialDraft] = useState(() => readDraft(userId, sessionId));
+  const [draft, setDraft] = useState(initialDraft);
+  const [restored, setRestored] = useState(initialDraft !== null);
   const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -62,6 +64,7 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
   function closeEditor() {
     moveFocus.current = true;
     setPreviewing(false);
+    setRestored(false);
     setDraft(null);
   }
 
@@ -93,8 +96,8 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
     const confirmed =
       !unsaved ||
       (await confirm({
-        title: "수정한 내용을 버릴까요?",
-        body: "저장된 정리는 그대로 남아요.",
+        title: submission ? "수정한 내용을 버릴까요?" : "초안을 버릴까요?",
+        body: submission ? "저장된 정리는 그대로 남아요." : "아직 제출하지 않은 내용이 사라져요.",
         confirmLabel: "버리기",
         cancelLabel: "계속 작성",
       }));
@@ -103,11 +106,13 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
 
   // 누른 버튼이 사라지면 키보드 포커스를 다음에 쓸 곳으로 옮긴다.
   const editing = !submission || draft !== null;
+  // 새 글의 초안을 버리면 editing은 계속 true지만 버튼이 사라져 draft 변경에도 포커스를 옮긴다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: draft 변화가 포커스 이동의 신호다.
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
     (editing ? textareaRef : editButtonRef).current?.focus();
-  }, [editing]);
+  }, [editing, draft]);
 
   async function handleRemove(id: string) {
     const confirmed = await confirm({
@@ -192,6 +197,12 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
             미리보기
           </ToggleButton>
         </div>
+        {restored && (
+          <p role="status" className={styles.restored}>
+            이 탭에 남아 있던 내용을 불러왔어요.{" "}
+            {submission ? "저장해야 팀원에게 보여요." : "제출해야 팀원에게 보여요."}
+          </p>
+        )}
         {previewing && (
           <div className={`${styles.body} ${styles.preview}`}>
             {body.trim() ? <Markdown>{body}</Markdown> : <p>아직 작성한 내용이 없어요.</p>}
@@ -253,9 +264,9 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
           >
             {saveLabel()}
           </Button>
-          {submission && (
+          {(submission || unsaved) && (
             <Button isDisabled={save.isPending} onPress={handleCancel}>
-              취소
+              {submission ? "취소" : "초안 버리기"}
             </Button>
           )}
         </div>

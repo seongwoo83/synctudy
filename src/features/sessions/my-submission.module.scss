@@ -37,6 +37,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.restored {
+  font-weight: 600;
+}
+
 .over {
   font-weight: 700;
 }
@@ -45,6 +49,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+@media (max-width: 30rem) {
+  .textarea,
+  .preview {
+    min-height: 12rem;
+  }
+
+  .actions > :first-child {
+    flex: 1;
+  }
 }
 
 .conflict {
