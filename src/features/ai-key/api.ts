@@ -28,4 +28,6 @@ export const aiAccessQuery = (teamId: string) =>
   queryOptions({
     queryKey: ["teams", teamId, "ai-access"],
     queryFn: () => getAiAccess(teamId),
+    // 만들 때마다 무료 횟수가 줄어드므로 화면을 열 때마다 다시 확인한다.
+    refetchOnMount: "always",
   });

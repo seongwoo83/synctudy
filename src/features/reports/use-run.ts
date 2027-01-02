@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { aiAccessQuery } from "@/features/ai-key/api";
 import type { Submission } from "@/features/sessions/api";
 import {
   canonicalQuery,
@@ -37,14 +36,11 @@ export function useRun(
 
   const start = useMutation({
     mutationFn: () => startRun(sessionId, kind),
-    onSettled: () => {
-      // 무료 횟수가 줄었을 수 있다.
-      void queryClient.invalidateQueries({ queryKey: aiAccessQuery(teamId).queryKey });
+    onSettled: () =>
       // 리포트와 정본의 상태를 함께 갱신한다.
-      return queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: latestRunQuery(teamId, sessionId, kind).queryKey.slice(0, -1),
-      });
-    },
+      }),
   });
 
   // 다른 탭에서 시작한 실행이 보이거나 끝나면 이전 오류 안내를 지운다.
