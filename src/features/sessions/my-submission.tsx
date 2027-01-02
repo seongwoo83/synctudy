@@ -194,12 +194,13 @@ export function MySubmission({ teamId, sessionId, userId, submission }: Props) {
             <Label>내 정리</Label>
           </h2>
           <ToggleButton isSelected={previewing} onChange={setPreviewing}>
-            {previewing ? "작성으로 돌아가기" : "미리보기"}
+            미리보기
           </ToggleButton>
         </div>
         {restored && (
           <p role="status" className={styles.restored}>
-            이 탭에 남아 있던 초안을 불러왔어요. 제출해야 팀원에게 보여요.
+            이 탭에 남아 있던 내용을 불러왔어요.{" "}
+            {submission ? "저장해야 팀원에게 보여요." : "제출해야 팀원에게 보여요."}
           </p>
         )}
         {previewing && (
