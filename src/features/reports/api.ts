@@ -1,7 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod/mini";
 import { canonicalSchema } from "@/features/canonical/canonical";
-import { getAuth, getDb } from "@/shared/api/supabase";
+import { postJson } from "@/shared/api/server";
+import { getDb } from "@/shared/api/supabase";
 import { reportSchema } from "./report";
 
 /** 리포트와 정본은 같은 방식으로 만들고 같은 테이블에 저장한다. */
@@ -59,31 +60,9 @@ async function getSaved(sessionId: string, kind: RunKind): Promise<unknown> {
   return data;
 }
 
-/** 서버가 알려준 이유. code는 화면 문구를 고르는 데 쓴다. */
-export class RunRequestError extends Error {
-  readonly code: string;
-
-  constructor(code: string) {
-    super(code);
-    this.code = code;
-  }
-}
-
 /** 만들기를 시작한다. 완성되기를 기다리지 않는다. */
-export async function startRun(sessionId: string, kind: RunKind): Promise<void> {
-  const { data } = await getAuth().getSession();
-  const response = await fetch("/api/reports", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${data.session?.access_token ?? ""}`,
-    },
-    body: JSON.stringify({ sessionId, kind }),
-  });
-  if (response.ok) return;
-  const body = z.object({ message: z.string() }).safeParse(await response.json().catch(() => null));
-  throw new RunRequestError(body.success ? body.data.message : `HTTP_${response.status}`);
-}
+export const startRun = (sessionId: string, kind: RunKind) =>
+  postJson("/api/reports", { sessionId, kind });
 
 const STALE_AFTER = 15 * 60_000;
 

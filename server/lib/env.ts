@@ -8,5 +8,6 @@ function required(name: string): string {
 export const supabaseUrl = () => required("VITE_SUPABASE_URL");
 export const supabasePublishableKey = () => required("VITE_SUPABASE_PUBLISHABLE_KEY");
 export const supabaseSecretKey = () => required("SUPABASE_SECRET_KEY");
-export const anthropicApiKey = () => required("ANTHROPIC_API_KEY");
+/** 무료로 제공하는 횟수에만 쓴다. 키를 등록한 팀은 그 팀의 키를 쓴다. */
+export const freeApiKey = () => required("ANTHROPIC_API_KEY");
 export const reportModel = () => process.env.REPORT_MODEL || "claude-haiku-5-5";

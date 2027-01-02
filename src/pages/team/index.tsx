@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
+import { AiKeySection } from "@/features/ai-key/ai-key-section";
 import { useSession } from "@/features/auth/use-session";
 import { SessionSection } from "@/features/sessions/session-section";
 import { membersQuery, removeMember, type TeamMember, teamQuery } from "@/features/teams/api";
@@ -121,6 +122,7 @@ export function TeamPage() {
 
         <div className={styles.side}>
           {isOwner && <InviteSection key={teamId} teamId={teamId} />}
+          {isOwner && <AiKeySection key={`ai-${teamId}`} teamId={teamId} />}
 
           <Section title={members.data ? `멤버 ${members.data.length}명` : "멤버"}>
             {remove.isError && (

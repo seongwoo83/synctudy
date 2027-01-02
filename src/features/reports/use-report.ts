@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAiCheck } from "@/features/ai-key/use-ai-check";
 import { submissionsQuery } from "@/features/sessions/api";
 import { membersQuery } from "@/features/teams/api";
 import { confirm } from "@/shared/ui/confirm";
@@ -7,6 +8,7 @@ import { useRun } from "./use-run";
 
 export function useReport(teamId: string, sessionId: string) {
   const queryClient = useQueryClient();
+  const checkAi = useAiCheck(teamId);
   const report = useQuery(reportQuery(teamId, sessionId));
   const state = useRun(teamId, sessionId, "report", report.data === null ? null : report.data?.id);
 
@@ -23,9 +25,11 @@ export function useReport(teamId: string, sessionId: string) {
   }
 
   async function requestStart() {
+    const aiNotice = await checkAi();
+    if (aiNotice === null) return;
     const confirmed = await confirm({
       title: report.data ? "리포트를 다시 만들까요?" : "비교 리포트를 만들까요?",
-      body: `${waitingNotice()}팀원의 정리를 AI(Anthropic Claude)로 보내 비교해요. 이름은 보내지 않지만, 정리 안에 쓴 이름은 그대로 전달돼요. 리포트와 정본을 합쳐 팀마다 하루에 5번까지 만들 수 있어요.`,
+      body: `${waitingNotice()}팀원의 정리를 AI(Anthropic Claude)로 보내 비교해요. 이름은 보내지 않지만, 정리 안에 쓴 이름은 그대로 전달돼요.${aiNotice}`,
       confirmLabel: "만들기",
     });
     if (confirmed) state.start.mutate();

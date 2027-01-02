@@ -1,7 +1,7 @@
 import { defineHandler, HTTPError } from "nitro";
 import { start } from "workflow/api";
 import { z } from "zod";
-import { anthropicApiKey, reportModel } from "../lib/env.ts";
+import { reportModel } from "../lib/env.ts";
 import { adminDb, getUserId } from "../lib/supabase.ts";
 import { generateReport } from "../workflows/generate-report.ts";
 
@@ -18,6 +18,7 @@ const REJECTIONS: Record<string, number> = {
   no_report: 409,
   report_outdated: 409,
   too_long: 409,
+  free_used_up: 402,
   daily_limit: 429,
   daily_limit_user: 429,
   daily_limit_service: 429,
@@ -32,14 +33,6 @@ export default defineHandler(async (event) => {
 
   const body = bodySchema.safeParse(await event.req.json().catch(() => null));
   if (!body.success) throw fail(400, "invalid_request");
-
-  // 키가 없으면 실행 횟수를 쓰기 전에 멈춘다.
-  try {
-    anthropicApiKey();
-  } catch (error) {
-    console.error("[report]", (error as Error).message);
-    throw fail(500, "ai_config");
-  }
 
   const db = adminDb();
   const { data, error } = await db.rpc("start_report_run", {
