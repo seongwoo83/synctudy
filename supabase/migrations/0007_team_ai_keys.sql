@@ -2,7 +2,8 @@
 -- 무료 횟수를 다 쓰면 운영자가 등록한 Anthropic API 키로 리포트와 정본을 만든다.
 --
 -- 설계 메모
--- - 계정마다 무료로 5번 만들 수 있다. 실패한 실행과 이 마이그레이션 이전의 실행은 세지 않는다.
+-- - 계정마다 무료로 5번 만들 수 있다. 실패한 실행은 세지 않지만, 실패를 포함해 15번까지만 시도할 수 있다.
+--   이 마이그레이션 이전의 실행은 세지 않는다.
 -- - 키는 Supabase Vault에 암호화해 저장한다. 테이블에는 Vault의 id와 끝 4자리만 둔다.
 -- - 저장하고 꺼내는 함수는 서버(service_role)만 부를 수 있다. 운영자도 등록한 키를 다시 볼 수 없다.
 -- - 키를 등록한 사람이 팀에서 빠지거나 탈퇴하면 키도 함께 지워진다.
@@ -51,9 +52,17 @@ create function private.free_runs_left(p_user_id uuid)
 returns integer
 language sql stable security definer set search_path = ''
 as $$
-  select greatest(0, 5 - count(*))::integer
+  select greatest(0, least(
+    -- 만들고 있는 것까지 5번. 서버가 멈춰 끝나지 않은 실행은 15분 뒤부터 세지 않는다.
+    5 - count(*) filter (
+      where status = 'succeeded'
+        or (status in ('queued', 'running') and created_at >= now() - interval '15 minutes')
+    ),
+    -- 실패해도 비용이 들 수 있어, 일부러 실패를 반복하지 못하게 시도 횟수도 제한한다.
+    15 - count(*) filter (where error_code is null or error_code not in ('not_started', 'ai_config'))
+  ))::integer
   from public.report_runs
-  where requested_by = p_user_id and paid_by = 'free' and status <> 'failed';
+  where requested_by = p_user_id and paid_by = 'free';
 $$;
 
 -- ── 운영자가 화면에서 부르는 함수 ──────────────────────────────

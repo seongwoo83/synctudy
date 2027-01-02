@@ -3,9 +3,6 @@ import { z } from "zod/mini";
 import { postJson } from "@/shared/api/server";
 import { getDb } from "@/shared/api/supabase";
 
-/** 계정마다 무료로 만들 수 있는 횟수. DB의 free_runs_left와 같아야 한다. */
-export const FREE_RUNS = 5;
-
 const accessSchema = z.object({ key_hint: z.nullable(z.string()), free_left: z.number() });
 
 /** keyHint는 등록한 키의 끝 4자리(없으면 null), freeLeft는 내 계정에 남은 무료 횟수 */

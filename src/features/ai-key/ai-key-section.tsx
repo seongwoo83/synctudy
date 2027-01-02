@@ -9,7 +9,7 @@ import { ErrorNotice } from "@/shared/ui/feedback";
 import { Section } from "@/shared/ui/page";
 import { TextField } from "@/shared/ui/text-field";
 import styles from "./ai-key.module.scss";
-import { aiAccessQuery, deleteAiKey, FREE_RUNS, saveAiKey } from "./api";
+import { aiAccessQuery, deleteAiKey, saveAiKey } from "./api";
 
 const REASONS: Record<string, string> = {
   not_signed_in: "로그인이 만료됐어요. 다시 로그인해 주세요.",
@@ -41,7 +41,13 @@ export function AiKeySection({ teamId }: { teamId: string }) {
       close();
     },
   });
-  const remove = useMutation({ mutationFn: () => deleteAiKey(teamId), onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: () => deleteAiKey(teamId),
+    onSuccess: async () => {
+      await refresh();
+      focusFirstButton();
+    },
+  });
 
   // "등록하러 가기"로 왔으면 입력칸까지 데려간다. 화면이 바뀔 때 제목으로 가는 포커스보다 늦게 옮긴다.
   const isReady = Boolean(access.data);
@@ -54,11 +60,15 @@ export function AiKeySection({ teamId }: { teamId: string }) {
     return () => clearTimeout(timer);
   }, [isLinked, isReady]);
 
-  /** 누른 버튼이 사라지므로 포커스를 남아 있는 첫 버튼으로 옮긴다. */
+  /** 누른 버튼이 사라지면 포커스를 남아 있는 첫 버튼으로 옮긴다. */
+  function focusFirstButton() {
+    setTimeout(() => sectionRef.current?.querySelector("button")?.focus());
+  }
+
   function close() {
     save.reset();
     setEditing(false);
-    setTimeout(() => sectionRef.current?.querySelector("button")?.focus());
+    focusFirstButton();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -95,13 +105,13 @@ export function AiKeySection({ teamId }: { teamId: string }) {
     if (freeLeft > 0) {
       return `리포트와 정본을 무료로 ${freeLeft}번 더 만들 수 있어요. 다 쓰면 내 Anthropic API 키를 등록해 계속 만들 수 있어요.`;
     }
-    return `무료로 만들 수 있는 ${FREE_RUNS}번을 모두 썼어요. 내 Anthropic API 키를 등록하면 계속 만들 수 있어요.`;
+    return "무료로 만들 수 있는 횟수를 모두 썼어요. 내 Anthropic API 키를 등록하면 계속 만들 수 있어요.";
   }
 
   return (
     <div ref={sectionRef}>
       <Section title="AI 사용">
-        <p>{status()}</p>
+        <p role="status">{status()}</p>
         {editing ? (
           <Form onSubmit={handleSubmit} className={styles.form ?? ""}>
             <TextField
@@ -126,6 +136,12 @@ export function AiKeySection({ teamId }: { teamId: string }) {
                   Anthropic Console에서 키 만들기 (새 탭)
                 </a>
               </li>
+              {freeLeft > 0 && !keyHint && (
+                <li>
+                  등록하면 무료 횟수가 남아 있어도 바로 이 키로 만들고, 비용도 이 키의 계정에서
+                  나가요.
+                </li>
+              )}
               <li>이 서비스에서만 쓸 키를 새로 만들고, 월 지출 한도를 정해 두세요.</li>
               <li>키는 암호화해 저장하고, 등록한 뒤에는 끝 4자리만 보여줘요.</li>
             </ul>
