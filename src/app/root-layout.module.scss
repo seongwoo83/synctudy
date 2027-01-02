@@ -2,6 +2,8 @@
 
 .header {
   @include header-bar;
+
+  width: 100%;
 }
 
 .logo {
@@ -11,4 +13,51 @@
 .actions {
   display: flex;
   align-items: center;
+}
+
+.nav[aria-current] {
+  color: var(--accent);
+}
+
+// 내용이 짧은 화면에서도 바닥글이 아래에 있게 한다.
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.footer {
+  width: 100%;
+  max-width: 64rem;
+  margin: auto auto 0;
+  padding: 0 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  font-size: 0.9375rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    @include hover {
+      color: var(--accent);
+    }
+  }
+
+  @include wide {
+    padding-inline: 1.5rem;
+  }
+}
+
+// 키보드로 이동할 때만 보인다.
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+
+  &:not(:focus-visible) {
+    @include visually-hidden;
+  }
 }
